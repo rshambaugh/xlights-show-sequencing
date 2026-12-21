@@ -9,7 +9,7 @@ song.
 It works with **Claude** (the Claude app or Claude Code) and **Cursor**, and there is a single-file
 version for other AI tools.
 
-> **Status: in testing (version 0.5.0, December 2026).** It works, and it is still rough. It uses a
+> **Status: in testing (version 0.5.1, December 2026).** It works, and it is still rough. It uses a
 > lot of AI usage: on Claude's $20-a-month plan you will likely hit your usage limit partway through a
 > song. Making it lighter is the next goal. Your feedback decides what gets fixed next.
 

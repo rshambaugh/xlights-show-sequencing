@@ -105,6 +105,7 @@ down which sound owns which of my street groups (by my group names) before you b
   where it changes, and complements rather than mirrors it.
 - **A few colours at a time** from my palette means a few colours on the display together, never
   one colour for the whole yard: different sections can hold different colours at the same moment.
+  Change a section's colour every bar or two; longer holds only for a held note or a big moment.
   Saturated colours read from the street; white over red renders pink.
 - **Light-up words.** A signature line can be spelled across the display: each key word lights its
   own section on the sung syllable, in reading order, the same way every time the line returns.

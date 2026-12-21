@@ -111,6 +111,8 @@ fullest, brightest part; a held final chord holds the light (with motion) for it
   It never means one colour for the whole yard. Give sections their own colour within the palette
   (left house one, garage another, tree a third) and move colours between sections across phrases.
   Save a whole-display one-colour moment for a big hit.
+- Change colour on a section every bar or two. Longer holds lose the viewer unless the music holds
+  too (a sustained note, a big ending). A moving effect in one colour still reads as a hold.
 
 ## Show check (`scripts/show_check.py`)
 
@@ -123,6 +125,7 @@ two real renders of the same house:
 | Largest family's share of effect time | 40% chase | 43% sweep | at most 50% |
 | Whole display one colour (80%+ of lit pixels) | 58% of moments | 31% | at most 35% |
 | Left, middle and right all the same colour | 94% of moments | 64% | at most 75% |
+| A section holding one colour over 2 bars (share of its lit time) | 71% (longest 14 bars) | 35% | at most 50% |
 | Street groups leading (share of the song) | 0%: never used | 5% (Left House, Right House) | at least 3% |
 
 The family repetition counts look, not names: Marquee, Single Strand, Bars and Meteors are all a

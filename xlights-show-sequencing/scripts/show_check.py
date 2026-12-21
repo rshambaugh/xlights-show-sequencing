@@ -5,7 +5,8 @@ before the owner sees anything. It fails a sequence that:
   1. keeps one effect family on a prop all song, or lets one family fill the display (Marquee and Single
      Strand are both chases; changing the effect name without changing the look does not count as variety);
   2. paints the whole display one colour most of the time;
-  3. shows the same colour on every street section at the same moment;
+  3. shows the same colour on every street section at the same moment, or lets a section hold one
+     colour for more than two bars most of the time (viewers expect a change every bar or two);
   4. never lets the owner's street groups (left house, garage, porch...) lead; and, when the plan names
      which sound owns which section (plan "leads"), leaves any of those groups without effects.
 
@@ -62,6 +63,9 @@ DISPLAY_FAMILY_MAX = 0.50  # one family may hold at most this share of all effec
 ONE_COLOUR_SHARE = 0.80    # a moment is "one colour" when one colour family is this share of lit pixels
 ONE_COLOUR_MAX = 0.35      # at most this share of lit moments may be one colour
 SECTIONS_SAME_MAX = 0.75   # at most this share of moments may show every street section in the same colour
+HOLD_SHARE = 0.60          # a section "holds" a colour while that colour is at least this share of its lit pixels
+HOLD_BARS = 2              # a colour held longer than this many bars on a section counts as a long hold
+HOLD_LONG_MAX = 0.50       # at most this share of the sections' lit time may sit in long holds
 STREET_LEAD_MIN = 0.03     # street-group rows must carry effects for at least this share of the song
 SAMPLE_S = 0.25
 
@@ -195,25 +199,78 @@ def colour_sameness(frames, step, L, props, sections):
     all_sl = slices(L, props, frames.shape[1])
     sec_sl = {k: slices(L, v, frames.shape[1]) for k, v in sections.items() if v}
     lit_moments = one = same = both_lit = 0
+    states = {k: [] for k in sec_sl}           # each section's colour at each sample, for colour holds
     for i in range(0, len(frames), every):
         f = frames[i]
+        doms = {k: dominant(pixels(f, sl)) for k, sl in sec_sl.items()}
+        for k, (c, sh, lf) in doms.items():
+            states[k].append(None if c is None or lf < 0.05 else (c if sh >= HOLD_SHARE else 'mixed'))
         colour, share, lit_frac = dominant(pixels(f, all_sl))
         if colour is None or lit_frac < 0.02:
             continue
         lit_moments += 1
         one += share >= ONE_COLOUR_SHARE
-        doms = [dominant(pixels(f, sl)) for sl in sec_sl.values()]
-        lit_secs = [d[0] for d in doms if d[0] and d[2] >= 0.05]
+        lit_secs = [d[0] for d in doms.values() if d[0] and d[2] >= 0.05]
         if len(lit_secs) == len(sec_sl) >= 2:
             both_lit += 1
             same += len(set(lit_secs)) == 1
     return {'moments_lit': lit_moments,
             'one_colour_share': round(one / max(lit_moments, 1), 3),
             'moments_all_sections_lit': both_lit,
-            'sections_same_colour_share': round(same / max(both_lit, 1), 3)}
+            'sections_same_colour_share': round(same / max(both_lit, 1), 3)}, states
 
 
-def check(xsq, fseq, show, plan=None, sections_path=None, networks=None):
+def bar_seconds(xsq, given=None):
+    """Seconds per bar: --bar-seconds, else the sequence's own Bars timing track, else its Beats track x 4."""
+    if given:
+        return given, 'given'
+    root = ET.parse(xsq).getroot()
+    gaps = {}
+    for el in root.find('ElementEffects'):
+        if el.get('type') != 'timing':
+            continue
+        t = sorted({int(e.get('startTime')) for Lr in el.findall('EffectLayer') for e in Lr.findall('Effect')})
+        g = [b - a for a, b in zip(t, t[1:]) if b > a]
+        if len(g) >= 8:
+            gaps[(el.get('name') or '').lower()] = float(np.median(g)) / 1000
+    for name, s in gaps.items():
+        if 'bar' in name or 'measure' in name:
+            return s, f'timing track "{name}"'
+    for name, s in gaps.items():
+        if 'beat' in name:
+            return 4 * s, f'timing track "{name}" x 4'
+    return 2.0, 'no Bars or Beats timing track, so 2 s is assumed; pass --bar-seconds'
+
+
+def colour_holds(states, bar_s):
+    """How long each section keeps one colour. A colour that comes back after less than half a second of
+    something else is still the same hold (a sparkle accent is not a colour change)."""
+    out = {}
+    for k, seq in states.items():
+        runs = []                               # [state, samples]
+        for s in seq:
+            if runs and runs[-1][0] == s:
+                runs[-1][1] += 1
+            else:
+                runs.append([s, 1])
+        merged = []
+        for s, n in runs:
+            if merged and n * SAMPLE_S < 0.5 and s is not None:
+                merged[-1][1] += n              # a blip: fold into the hold around it
+            elif merged and merged[-1][0] == s:
+                merged[-1][1] += n
+            else:
+                merged.append([s, n])
+        lit = sum(n for s, n in merged if s is not None) * SAMPLE_S
+        holds = [n * SAMPLE_S for s, n in merged if s not in (None, 'mixed')]
+        long_s = sum(h for h in holds if h > HOLD_BARS * bar_s)
+        out[k] = {'lit_s': round(lit, 1), 'held_long_share': round(long_s / max(lit, 1e-6), 3),
+                  'longest_hold_bars': round(max(holds, default=0) / bar_s, 1),
+                  'median_hold_bars': round(float(np.median(holds)) / bar_s, 2) if holds else 0}
+    return out
+
+
+def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_given=None):
     L = xlights_layout.load(show, networks=networks)
     rows = read_rows(xsq)
     per_row, mix = effect_mix(rows)
@@ -222,7 +279,11 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None):
     sections = ({k: [n for n in expand(L, v) if n in props] for k, v in owner_sections.items()}
                 if owner_sections else default_sections(L, props))
     frames, step = read_fseq(fseq)
-    colour = colour_sameness(frames, step, L, props, sections)
+    colour, states = colour_sameness(frames, step, L, props, sections)
+    bar_s, bar_from = bar_seconds(xsq, bar_given)
+    holds = colour_holds(states, bar_s)
+    lit_total = sum(h['lit_s'] for h in holds.values()) or 1
+    held_long = round(sum(h['held_long_share'] * h['lit_s'] for h in holds.values()) / lit_total, 3)
 
     streets = street_groups(L, props, owner_sections)
     secs = {r: sum(max(0.0, b - a) for name, a, b in e if family(name)) for r, e in rows.items()}
@@ -251,6 +312,12 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None):
         fails.append(f"One colour on the whole display in {colour['one_colour_share']:.0%} of lit moments "
                      f"(limit {ONE_COLOUR_MAX:.0%}). A few colours at a time means a few on the display together; "
                      f"different sections can hold different colours.")
+    if held_long > HOLD_LONG_MAX:
+        longest = max(holds.items(), key=lambda kv: kv[1]['longest_hold_bars'])
+        fails.append(f"Colours sit still: {held_long:.0%} of the time a section is lit, it holds one colour for more "
+                     f"than {HOLD_BARS} bars (limit {HOLD_LONG_MAX:.0%}; longest {longest[1]['longest_hold_bars']} bars "
+                     f"on the {longest[0]}). Viewers expect a change every bar or two: move colours between sections, "
+                     f"answer phrases with a new colour, and keep a long hold for a held note or a big moment.")
     if colour['moments_all_sections_lit'] and colour['sections_same_colour_share'] > SECTIONS_SAME_MAX:
         fails.append(f"Every street section shows the same colour at the same moment in "
                      f"{colour['sections_same_colour_share']:.0%} of moments ({', '.join(sections)}).")
@@ -280,7 +347,11 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None):
         notes.append(f"{len(leaning)} of {len(per_row)} rows spend over {ROW_FAMILY_WARN:.0%} of their time on one family ("
                      + ', '.join(f"{r['row']} {r['top_share']:.0%} {r['top_family']}" for r in leaning[:5])
                      + "). Fine if the owner's playbook says so; otherwise give them a second look.")
-    return {'rows_judged': len(per_row), 'rows_one_look': len(one_look), 'rows_leaning': len(leaning),
+    if 'assumed' in bar_from:
+        notes.append(f'Bar length: {bar_from}.')
+    return {'bar_seconds': round(bar_s, 3), 'bar_from': bar_from, 'colour_holds': holds,
+            'held_long_share': held_long,
+            'rows_judged': len(per_row), 'rows_one_look': len(one_look), 'rows_leaning': len(leaning),
             'per_row': per_row,
             'display_family_mix': mix, 'colour': colour, 'sections': {k: len(v) for k, v in sections.items()},
             'street_groups': street_used, 'street_groups_share': street_share,
@@ -295,9 +366,10 @@ def main():
     ap.add_argument('--networks', help='xlights_networks.xml if not in the show folder')
     ap.add_argument('--plan', help='the plan JSON; its "leads" are checked')
     ap.add_argument('--sections', help='JSON {section: [models or groups]} from the owner\'s playbook')
+    ap.add_argument('--bar-seconds', type=float, help='seconds per bar, when the sequence has no Bars or Beats track')
     ap.add_argument('--json', help='write the report here too')
     a = ap.parse_args()
-    r = check(a.xsq, a.fseq, a.layout, a.plan, a.sections, a.networks)
+    r = check(a.xsq, a.fseq, a.layout, a.plan, a.sections, a.networks, a.bar_seconds)
 
     print(f"{Path(a.xsq).name}")
     print('  effect families across the display: '
@@ -309,6 +381,10 @@ def main():
     print(f"  street sections all the same colour: {c['sections_same_colour_share']:.0%} of "
           f"{c['moments_all_sections_lit']} moments with every section lit ({', '.join(r['sections'])})")
     used = sorted(((s, g) for g, s in r['street_groups'].items() if s), reverse=True)
+    print(f"  colour held over {HOLD_BARS} bars on a section: {r['held_long_share']:.0%} of lit time (bar "
+          f"{r['bar_seconds']} s from {r['bar_from']}); "
+          + ', '.join(f"{k}: median {h['median_hold_bars']}, longest {h['longest_hold_bars']} bars"
+                      for k, h in r['colour_holds'].items()))
     print(f"  street groups: {len(used)} of {len(r['street_groups'])} used, lit by them {r['street_groups_share']:.0%} of the song"
           + (' (' + ', '.join(f'{g} {s:.0%}' for s, g in used[:6]) + ' of the song)' if used else ''))
     print('\nNOT READY TO SHOW:' if r['fails'] else '\nNo sameness found at these limits.')

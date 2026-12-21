@@ -205,6 +205,10 @@ The craft rules are in `references/sequencing-craft.md`. The defaults most shows
   together**, never one colour for the whole yard. Different sections can and usually should hold
   different colours at the same moment (left house red while the garage is green and the tree
   white). A whole-display one-colour moment is a hit you save for a big moment, not the default.
+- **Change colour every bar or two.** A section that holds one colour longer than that loses the
+  viewer; people expect ongoing surprises. Move colours between sections, answer a phrase with a new
+  colour, rotate the palette across props on the bar line. Keep a long hold for a held note or a
+  big moment, on purpose. (A moving effect in one colour still reads as a hold.)
   White layered over red renders pink.
 - **Don't over-generalise a correction.** When the person likes an effect, it joins the mix; it
   does not become the whole song or every song. Every song gets its own analysis and plan.
@@ -235,7 +239,8 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
    has named them). It measures what passing fseq_check does not: a prop held on one effect
    family all song (Marquee and Single Strand are both chases; a new name is not a new look), one
    family filling the display, the whole display one colour, every street section the same colour
-   at the same moment, the owner's street groups never leading, and plan leads with no effects.
+   at the same moment, sections holding one colour longer than two bars (bar length from the
+   sequence's Bars or Beats timing track), the owner's street groups never leading, and plan leads with no effects.
    **A sequence it marks NOT READY TO SHOW is not shown.** Fix the plan (different colours per
    section, the owner's groups as leads, a change of look between sections) and run it again. Its
    limits come from a real sequence its owner rejected as the same effects over and over in one

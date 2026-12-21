@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.1 (2026-12-21): colour changes every bar or two
+
+- The show check now measures how long each part of the display keeps one colour, in bars (from
+  the sequence's Bars or Beats timing track). It fails a sequence whose sections hold one colour
+  longer than two bars for most of the time they're lit. People expect ongoing surprises; a long
+  hold is for a held note or a big moment, on purpose.
+- The skill's colour rules say the same: change a section's colour every bar or two.
+
 ## 0.5.0 (2026-12-21): a show check for sameness
 
 A full-song test sequence passed every pixel check and still repeated the same few effects, held
