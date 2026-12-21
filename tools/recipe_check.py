@@ -194,6 +194,13 @@ def main():
     ap.add_argument('--json', help='write the results here')
     a = ap.parse_args()
     work = Path(a.work).resolve()
+    marker = work / '.recipe-check'
+    # never write over a real show: only a new or empty folder, or one this script made before
+    if work.exists() and any(work.iterdir()) and not marker.exists():
+        sys.exit(f'{work} already has files and was not made by recipe_check.py. Give a new or empty folder '
+                 f'(it writes its own made-up layout and controllers there).')
+    work.mkdir(parents=True, exist_ok=True)
+    marker.write_text('made by tools/recipe_check.py; safe to delete\n')
     write_show(work)
 
     notes = xsq_tool.effect_notes()

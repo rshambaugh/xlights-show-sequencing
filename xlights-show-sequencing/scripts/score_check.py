@@ -74,6 +74,7 @@ class Render:
         self.frames, self.step = read_fseq(fseq)
         self.rows = sc.read_rows(xsq)
         self.every = max(1, int(round(SAMPLE_S * 1000 / self.step)))
+        self.sample_s = self.every * self.step / 1000      # seconds between samples, whatever the frame rate
         self.cache = {}
 
     def members(self, name):
@@ -112,7 +113,7 @@ class Render:
 
     def window(self, name, a, b):
         lit, mov, col = self.series(name)
-        i, j = max(0, int(a / SAMPLE_S)), max(0, int(b / SAMPLE_S))
+        i, j = max(0, int(round(a / self.sample_s))), max(0, int(round(b / self.sample_s)))
         j = max(j, i + 1)
         return lit[i:j], mov[i:j], [c for c in col[i:j] if c]
 

@@ -13,6 +13,7 @@ before the owner sees anything. It fails a sequence that:
     python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER
     python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --plan plan.json
     python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --sections sections.json --json report.json
+    python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --report-anon
 
 sections.json (optional, from the owner's playbook section 3): {"Left": ["Left House", "Porch"], ...}.
 Each value lists models and/or groups. Without it the display is split into left, middle and right
@@ -22,6 +23,10 @@ of the display (not ones that span all of it).
 Passing this is not the same as a good show. It catches sameness, not feel. The skill still has to
 watch the render with the music at normal speed, and must say so when it could not.
 Exit code 1 means NOT READY TO SHOW.
+
+--report-anon prints one JSON object and nothing else. It keeps the schema version, the layout
+category and counts, the check scores, and the flag kinds. It leaves out file paths, prop and group
+names, sequence names, and audio filenames, so the summary can be pasted into a bug report.
 """
 import argparse
 import json
@@ -397,6 +402,200 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
             'fails': fails, 'notes': notes, 'ready': not fails}
 
 
+SCHEMA_VERSION = 'show_check.anon.v1'
+
+
+def layout_category(L):
+    """A coarse bucket for the layout. Names are never part of it."""
+    models = L['models']
+    n = len(models)
+    roles = Counter(m['role'] for m in models.values() if m.get('active', True))
+    heavy = roles.get('matrix', 0) + roles.get('mega_tree', 0)
+    sub_only = any(d['models'] and all('/' in m for m in d['models']) for d in L['groups'].values())
+    if n >= 24:
+        return 'dense'
+    if n and heavy >= 2 and heavy >= n * 0.4:
+        return 'matrix_tree'
+    if sub_only:
+        return 'submodel_groups'
+    if L.get('needs_networks') and not L.get('networks_file'):
+        return 'unresolved_controllers'
+    return 'starter'
+
+
+def layout_profile(L):
+    models, groups = L['models'], L['groups']
+    roles = Counter(m['role'] for m in models.values() if m.get('active', True))
+    return {
+        'category': layout_category(L),
+        'models': len(models),
+        'active_models': sum(1 for m in models.values() if m.get('active', True)),
+        'groups': len(groups),
+        'nested_groups': sum(1 for d in groups.values() if any(m in groups for m in d['members'])),
+        'submodel_groups': sum(1 for d in groups.values() if d['models'] and all('/' in m for m in d['models'])),
+        'faces': len(L.get('faces') or []),
+        'controllers': len(L.get('controllers') or {}),
+        'networks_known': bool(L.get('networks_file')),
+        'unresolved_starts': sum(1 for m in models.values() if not m.get('start')),
+        'roles': {k: roles[k] for k in sorted(roles)},
+    }
+
+
+def bar_source(bar_from):
+    """Where the bar length came from, without the timing track's own name."""
+    text = bar_from or ''
+    if text == 'given':
+        return 'given'
+    if 'x 4' in text:
+        return 'beats_x4'
+    if 'assumed' in text or text.startswith('no Bars'):
+        return 'assumed'
+    return 'bars_or_measures'
+
+
+def fail_kinds(fails):
+    kinds = []
+    for f in fails:
+        if f.startswith('Same look'):
+            kinds.append('one_look')
+        elif f.startswith('One family'):
+            kinds.append('display_family')
+        elif f.startswith('One colour'):
+            kinds.append('one_colour')
+        elif f.startswith('Colours sit still'):
+            kinds.append('colour_hold')
+        elif f.startswith('Every street section'):
+            kinds.append('sections_same')
+        elif f.startswith("The owner's street groups"):
+            kinds.append('street_never')
+        elif f.startswith('The plan marks'):
+            kinds.append('instrumental_no_leads')
+        elif f.startswith('The plan says') and 'no group' in f:
+            kinds.append('lead_missing')
+        elif f.startswith('The plan says') and 'no effects' in f:
+            kinds.append('lead_empty')
+        else:
+            kinds.append('other')
+    return kinds
+
+
+def note_kinds(notes):
+    kinds = []
+    for n in notes:
+        if n.startswith('Street groups carry'):
+            kinds.append('street_low')
+        elif n.startswith('No street groups'):
+            kinds.append('no_street_groups')
+        elif n.startswith('The plan names no'):
+            kinds.append('no_leads')
+        elif 'spend over' in n:
+            kinds.append('rows_leaning')
+        elif n.startswith('Bar length'):
+            kinds.append('bar_assumed')
+        elif n.startswith('Not checked here'):
+            kinds.append('feel_unchecked')
+        else:
+            kinds.append('other')
+    return kinds
+
+
+def _usage_buckets(shares):
+    buckets = {'none': 0, 'under_10': 0, 'under_half': 0, 'half_or_more': 0}
+    for share in shares:
+        if share == 0:
+            buckets['none'] += 1
+        elif share < 0.10:
+            buckets['under_10'] += 1
+        elif share < 0.50:
+            buckets['under_half'] += 1
+        else:
+            buckets['half_or_more'] += 1
+    return buckets
+
+
+def _row_buckets(per_row):
+    buckets = {'under_half': 0, 'half_to_warn': 0, 'over_warn': 0, 'single_family': 0}
+    for row in per_row:
+        if row['families'] == 1:
+            buckets['single_family'] += 1
+        elif row['top_share'] > ROW_FAMILY_WARN:
+            buckets['over_warn'] += 1
+        elif row['top_share'] >= 0.5:
+            buckets['half_to_warn'] += 1
+        else:
+            buckets['under_half'] += 1
+    return buckets
+
+
+def anonymize(report, layout):
+    """Scores, counts, and flag kinds. No paths, names, or audio."""
+    holds = list((report.get('colour_holds') or {}).values())
+    holds.sort(key=lambda h: (-h['longest_hold_bars'], -h['lit_s'], h['median_hold_bars']))
+    hold_sections = [{
+        'id': f'section_{i}',
+        'lit_s': h['lit_s'],
+        'held_long_share': h['held_long_share'],
+        'longest_hold_bars': h['longest_hold_bars'],
+        'median_hold_bars': h['median_hold_bars'],
+    } for i, h in enumerate(holds, 1)]
+    mix = report.get('display_family_mix') or {}
+    streets = report.get('street_groups') or {}
+    colour = report.get('colour') or {}
+    profile = layout_profile(layout)
+    profile['sections'] = len(report.get('sections') or {})
+    profile['street_groups'] = len(streets)
+    return {
+        'schema_version': SCHEMA_VERSION,
+        'ready': bool(report.get('ready')),
+        'layout': profile,
+        'timing': {'bar_seconds': report.get('bar_seconds'), 'bar_source': bar_source(report.get('bar_from') or '')},
+        'scores': {
+            'held_long_share': report.get('held_long_share'),
+            'one_colour_share': colour.get('one_colour_share'),
+            'sections_same_colour_share': colour.get('sections_same_colour_share'),
+            'moments_lit': colour.get('moments_lit'),
+            'moments_all_sections_lit': colour.get('moments_all_sections_lit'),
+            'street_groups_share': report.get('street_groups_share'),
+            'rows_judged': report.get('rows_judged'),
+            'rows_one_look': report.get('rows_one_look'),
+            'rows_leaning': report.get('rows_leaning'),
+            'top_family_share': next(iter(mix.values()), 0),
+            'family_count': len(mix),
+        },
+        'holds': {
+            'section_count': len(hold_sections),
+            'longest_hold_bars_max': max((h['longest_hold_bars'] for h in hold_sections), default=0),
+            'sections': hold_sections,
+        },
+        'diversity': {'families': {k: mix[k] for k in sorted(mix)}, 'row_buckets': _row_buckets(report.get('per_row') or [])},
+        'coverage': {
+            'street_group_count': len(streets),
+            'street_groups_used': sum(1 for s in streets.values() if s),
+            'street_groups_share': report.get('street_groups_share'),
+            'usage_buckets': _usage_buckets(streets.values()),
+        },
+        'flags': {
+            'fail_count': len(report.get('fails') or []),
+            'note_count': len(report.get('notes') or []),
+            'fails': fail_kinds(report.get('fails') or []),
+            'notes': note_kinds(report.get('notes') or []),
+        },
+        'limits': {
+            'one_look_rows_max': ONE_LOOK_ROWS_MAX,
+            'row_family_warn': ROW_FAMILY_WARN,
+            'display_family_max': DISPLAY_FAMILY_MAX,
+            'one_colour_share': ONE_COLOUR_SHARE,
+            'one_colour_max': ONE_COLOUR_MAX,
+            'sections_same_max': SECTIONS_SAME_MAX,
+            'hold_share': HOLD_SHARE,
+            'hold_bars': HOLD_BARS,
+            'hold_long_max': HOLD_LONG_MAX,
+            'street_lead_min': STREET_LEAD_MIN,
+            'street_lead_low': STREET_LEAD_LOW,
+        },
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('xsq')
@@ -407,8 +606,17 @@ def main():
     ap.add_argument('--sections', help='JSON {section: [models or groups]} from the owner\'s playbook')
     ap.add_argument('--bar-seconds', type=float, help='seconds per bar, when the sequence has no Bars or Beats track')
     ap.add_argument('--json', help='write the report here too')
+    ap.add_argument('--report-anon', action='store_true',
+                    help='print an anonymized JSON summary (no names, paths, or audio) instead of the text report')
     a = ap.parse_args()
     r = check(a.xsq, a.fseq, a.layout, a.plan, a.sections, a.networks, a.bar_seconds)
+    if a.report_anon:
+        layout = xlights_layout.load(a.layout, networks=a.networks)
+        text = json.dumps(anonymize(r, layout), indent=2)
+        print(text)
+        if a.json:
+            Path(a.json).write_text(text + '\n')
+        sys.exit(1 if r['fails'] else 0)
 
     print(f"{Path(a.xsq).name}")
     print('  effect families across the display: '

@@ -946,6 +946,27 @@ def layout_version(show):
     return max(vs, key=version_key) if vs else None
 
 
+def installed_version():
+    """The version of the xLights on this computer, where it can be read (macOS app bundle), else None."""
+    plist = Path('/Applications/xLights.app/Contents/Info.plist')
+    try:
+        m = re.search(r'CFBundleShortVersionString</key>\s*<string>([^<]+)<', plist.read_text(errors='ignore'))
+        return m.group(1).strip() if m else None
+    except OSError:
+        return None
+
+
+def new_sequence_version(show):
+    """(version to stamp, note or None). The layout's version, but never newer than the installed xLights:
+    a sequence claiming a future version would skip the migrations the older xLights would apply."""
+    lay, inst = layout_version(show), installed_version()
+    v = max(lay or '', SKELETON_VERSION, key=version_key)
+    if inst and version_key(v) > version_key(inst):
+        return inst, (f'the layout was saved by xLights {lay}, newer than the xLights {inst} on this computer; '
+                      f'the sequence is marked {inst}. Open it with the xLights that saves this layout')
+    return v, None
+
+
 # effects whose settings xLights rewrites when the sequence's version is older (from the xLights source)
 VERSION_RULES = {'Fan': ('2025.04', 'Scale to Buffer is turned off'),
                  'Galaxy': ('2025.04', 'Scale to Buffer is turned off'),
@@ -978,7 +999,9 @@ def build(plan_path, check_only=False, force=False):
     if P.base:
         P.seq_version = ET.parse(P.base).getroot().findtext('head/version') or ''
     else:
-        P.seq_version = max(layout_version(P.show) or '', SKELETON_VERSION, key=version_key)
+        P.seq_version, note = new_sequence_version(P.show)
+        if note:
+            P.notes.append(note)
     for kind, (since, what) in VERSION_RULES.items():
         if version_key(P.seq_version) < version_key(since) and any(
                 str(e.get('effect', '')).lower() == kind.lower() for e in P.p.get('effects', [])):

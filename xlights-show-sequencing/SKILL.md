@@ -246,7 +246,9 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
    leading, and plan leads with no effects. **A sequence it marks NOT READY TO SHOW is not shown.**
    Fix the plan and run it again. What it measures and where its limits come from:
    `references/sequencing-craft.md` ("Show check"); the owner's playbook still wins (if they want
-   arches sweeping all song, that is theirs to say).
+   arches sweeping all song, that is theirs to say). When a result is pasted anywhere outside the
+   show folder (a bug report, a forum), run it again with `--report-anon` and paste that JSON: the
+   scores and counts, with no prop names, paths or audio.
 3. **Then run `scripts/score_check.py check analysis/phrase-score.json SHOW.xsq SHOW.fseq --layout
    <show folder> --plan plan.json`** (add `--sections`). It reports each change the score asks for as
    observed, missing or unverifiable, and whether each phrase's lead section really leads. A missing

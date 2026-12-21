@@ -173,7 +173,10 @@ write one.
 You'll get an email when someone replies.
 
 **Please don't post:** your controllers' IP addresses, passwords or keys, or sequences you bought.
-Purchased sequences belong to their vendors. A description or a screenshot is enough.
+Purchased sequences belong to their vendors. A description or a screenshot is enough. If the
+problem is with a check's result, ask your AI for the anonymous show check report
+(`show_check.py --report-anon`). It has the scores and counts but no prop names, file paths or audio,
+so it's safe to paste.
 
 For general chat ("has anyone tried this with a matrix?"), use the **Discussions** tab instead of
 Issues.
@@ -203,6 +206,7 @@ the old version. In the Claude app, remove the old skill first, then upload the 
 | `xlights-show-sequencing/scripts/` | Small Python programs: read your layout, analyse the music, build and check sequences, check renders |
 | `XLIGHTS_AI_PLAYBOOK.md` | The one-file version for other AI tools |
 | `CHANGELOG.md` | What changed in each version |
+| `tests/`, `tools/` | For people changing the skill: `python3 tests/run.py` runs the tests (needs numpy); `tools/package.sh` builds the zip; `tools/recipe_check.py` renders every recipe in xLights on a made-up show |
 
 More detail on each file is in [`xlights-show-sequencing/README.md`](xlights-show-sequencing/README.md).
 
