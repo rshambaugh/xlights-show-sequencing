@@ -9,7 +9,7 @@ song.
 It works with **Claude** (the Claude app or Claude Code) and **Cursor**, and there is a single-file
 version for other AI tools.
 
-> **Status: in testing (version 0.6.1, December 2026).** It works, and it is still rough. It uses a
+> **Status: in testing (version 0.7.0, December 2026).** It works, and it is still rough. It uses a
 > lot of AI usage: on Claude's $20-a-month plan you will likely hit your usage limit partway through a
 > song. Making it lighter is the next goal. Your feedback decides what gets fixed next.
 
@@ -141,6 +141,10 @@ If it says no, check that the folder ended up at `.claude/skills/xlights-show-se
 
 Tips:
 - Start with one short song.
+- Say **"show me some effects to rate on my mega tree"** (or any prop). It makes short samples,
+  opens a page on your computer where you press Play and click love, too fast, never and so on,
+  and remembers your answers for every song. On a Mac, open your show folder in xLights at least
+  once first, so xLights is allowed to read it.
 - When you have a minute, say "let me tell you about my layout" for a fuller prop-by-prop tour.
   It's optional.
 - Shorter chats use less of your plan. When a chat gets long, start a new one: your rules are

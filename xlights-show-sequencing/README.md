@@ -43,6 +43,7 @@ against, and every correction is logged in your words.
 | `references/fpp-release.md` | Safe release to a live FPP, companion previews, gotchas |
 | `scripts/xlights_layout.py` | Reads any layout: models, groups left to right, faces, channels, role hints; writes models.csv |
 | `scripts/preferences.py` | Starter preferences file from your layout, interview progress, taste-test sequences, what applies to a prop |
+| `scripts/sampler.py` | See and rate effects: samples on your own props, rendered by xLights, a rating page on your computer, ratings saved to your preferences |
 | `scripts/check_setup.py` | First run on a machine: what is installed, what is missing, what each optional piece adds |
 | `scripts/vamp_analyse.py` | Queen Mary beats, bars, onsets, segments and key, and Silvet note names (the Vamp plugins xLights uses) |
 | `scripts/pluck_notes.py` | Gives each pluck its Silvet note, so a pluck lights the prop tuned to that note |

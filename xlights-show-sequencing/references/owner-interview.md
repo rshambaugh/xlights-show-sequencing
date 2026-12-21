@@ -72,7 +72,32 @@ without asking again. The result lives in two places:
 9. **Release and limits.** How sequences reach the display (FPP or another player), what you may
    touch, and what needs their OK every time.
 
-## Taste tests: let them choose by watching
+## Rate samples: let them choose by watching
+
+```
+python3 scripts/sampler.py make  "<show folder>" --target "<a prop>" --target "<a group>" \
+        [--effects "Spirals,Galaxy"] [--variants 3] [--colors "#FF0000,#FFFFFF"] --name round1 [--video]
+python3 scripts/sampler.py serve "<show folder>" --name round1      # prints the page address
+python3 scripts/sampler.py apply "<show folder>" preferences.json --name round1
+```
+
+`make` builds each effect on each target in up to three versions (xLights' own new-effect settings,
+then the recipes from `effect-settings.json` that fit the prop), renders them with xLights'
+no-window render (the xLights the owner has open is not touched) and caches the render. Everything
+lives in the show folder's hidden `.ai-draft/samples/<name>/` (on a Mac, xLights can only read
+folders the owner has opened in it). With `--video`, and only when xLights is closed, it starts
+xLights in the background, exports xLights' own house-preview video of the samples, and closes it.
+Without the video, the page shows each prop's pixels drawn from the render (a flat view; custom
+models in their real shape).
+
+`serve` prints a page address on this computer only. Give it to the owner: they press Play on each
+look, click any words that fit and add their own. Each click is saved at once. Then `apply` writes
+them into `preferences.json` (after a backup): `like` / `avoid` / `never` per prop, `never_effects`
+for "never anywhere", and every rating with its exact settings under `props.<name>.ratings`. Read
+the summary it prints; don't re-read the page. Keep rounds small (one or two props, a few effects)
+so they finish it.
+
+### Older: a taste sequence to open in xLights
 
 ```
 python3 scripts/preferences.py taste "<show folder>" --target "<a group>" --target "<a prop>" \
@@ -98,6 +123,8 @@ file: every group and prop, left to right, with a role hint and empty lists. Fil
 | `counts_as` | props they treat as another kind, e.g. `{"window_or_door": ["<garage door>"]}` |
 | `not_installed` | props in the layout that are not up: plans leave them out of groups and flag them |
 | `props.<name>.like / avoid / never` | xLights effect names (`Single Strand`, `Bars` ...) |
+| `props.<name>.ratings` | written by `sampler.py apply`: effect, variant, exact settings, the buttons they clicked, their words |
+| `never_effects` | effects they never want anywhere (from the sampler's "never anywhere") |
 | `props.<name>.words`, `.notes` | their words; direction, speed, role in the show |
 | `faces.<name>` | character, voice, look at rest, their words |
 

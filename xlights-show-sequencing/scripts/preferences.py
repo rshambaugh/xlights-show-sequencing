@@ -196,7 +196,10 @@ def cmd_show(a):
             print(f'section {s}: {", ".join(members)}')
         for n, e in P.get('props', {}).items():
             if answered(e):
-                print(f'{n}: like {e["like"]} avoid {e["avoid"]} never {e["never"]} {e.get("notes", "")}')
+                print(f'{n}: like {e["like"]} avoid {e["avoid"]} never {e["never"]} {e.get("notes", "")}'
+                      + (f' ({len(e["ratings"])} sampler ratings)' if e.get('ratings') else ''))
+        if P.get('never_effects'):
+            print(f'never anywhere: {", ".join(P["never_effects"])}')
         return
     hits = [(n, e) for n, e in applies(P, a.target) if n == a.target or answered(e)]
     if a.target in P.get('not_installed', []):
@@ -206,6 +209,12 @@ def cmd_show(a):
         print(f'{n} ({tag}): like {e["like"]}  avoid {e["avoid"]}  never {e["never"]}'
               + (f'  notes: {e["notes"]}' if e.get('notes') else '')
               + ''.join(f'\n    "{w}"' for w in e.get('words', [])))
+        for r in e.get('ratings', []):
+            sets = ', '.join(f'{k.split("_", 2)[-1]}={v}' for k, v in r.get('settings', {}).items()) or 'xLights defaults'
+            print(f'    rated {r.get("effect")} ({sets}): {", ".join(r.get("rating", [])) or "-"}'
+                  + (f' - "{r["words"]}"' if r.get('words') else ''))
+    if P.get('never_effects'):
+        print(f'never anywhere: {", ".join(P["never_effects"])}')
 
 
 def cmd_taste(a):

@@ -37,7 +37,11 @@ breaking the show that is running in my yard.
   effects I like, avoid or never want, direction, speed and its job in a show; my own favourite
   sequences; singing faces; how the show is released and what you may touch.
 - When I can't say it in words, make a short test sequence that plays a few numbered looks on my
-  props, one after another, and let me pick by number after watching it in xLights.
+  props, one after another, and let me pick by number after watching it in xLights. If you can run
+  the skill's `scripts/sampler.py`, use it instead: it renders a few settings of each effect on my
+  props and gives me a page on my computer to rate each one (love, too fast, too busy, never...).
+  Keep what I rate with its exact settings, and use it: my loved settings first, move away from a
+  "too fast" or "too busy", and never use what I ruled out.
 - Write my answers in my playbook in my words, with a one-line summary beside each, plus a table of
   effect likes, avoids and nevers per group or prop. Read the summary back and fix what I correct.
 - Check every plan against that table: never put a "never" effect on a prop (or inside a group that

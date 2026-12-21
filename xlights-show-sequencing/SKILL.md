@@ -83,8 +83,13 @@ every one-line tweak ("too busy on the windows", "never purple on the tree") bec
 the playbook's correction log (their words) and in `preferences.json`, and applies to the next song
 without being asked again. Offer the full tour (sections, edges, effects they like or avoid on each
 kind of prop, their own favourite sequences) only if they want it, or when a tweak shows you need it.
-When words are hard, a **taste test** (`scripts/preferences.py taste`) shows numbered looks on their
-props for them to pick from.
+When words are hard, or before you lean on an effect they haven't seen on a prop, **let them rate
+samples** (`scripts/sampler.py`): a few settings of each effect on their own props, rendered by
+xLights, played on a page on their computer with buttons (love, like, too fast, too busy, never...)
+and a box for their words. `sampler.py apply` writes the ratings into `preferences.json`; every
+build then names what they rated and at which settings. Prefer their loved settings, move away
+from a "too fast" or "too busy", and never use what they ruled out. Guide:
+`references/owner-interview.md` ("Rate samples").
 
 `scripts/preferences.py sheet` makes the starter `preferences.json` from their layout. Every plan
 names that file, so `xsq_tool.py` flags any effect they never want on a prop, never-colours, and
@@ -260,8 +265,9 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
    ask: does it feel like this song? Fix repetitive, off-phrase or late spots yourself. Review a
    repeated section separately from its first appearance. If you cannot open xLights or play the
    audio, say so to the person in those words and never claim the feel or the vibe was checked.
-5. **One working draft, few versions.** Build every pass into one working draft ("Song - AI
-   draft.xsq": the builder rebuilds it in place and keeps only the previous pass). Don't make a new
+5. **One working draft, few versions.** Build every pass into one working draft,
+   `.ai-draft/Song - AI draft.xsq` inside the show folder (hidden, so it's never opened in
+   xLights: the builder rebuilds it in place and keeps only the previous pass). Don't make a new
    numbered file per attempt: owners' folders fill up. Only when you show the person a pass, or
    they approve one, save it as the next numbered version (`xsq_tool.py keep DRAFT "Song - AI v3.xsq"`)
    and show them that file, in the xLights window they already have open. **Never write to a file xLights has open**: xLights rewrites the whole

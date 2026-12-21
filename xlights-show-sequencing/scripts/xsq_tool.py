@@ -811,9 +811,23 @@ class Plan:
                 self.notes.append(f'OWNER {where}: "{n}" is marked not installed; do not sequence it')
             elif n in self.not_installed:
                 self.notes.append(f'{where}: "{n}" is marked not installed; left out of the group')
+        never_any = [x.lower() for x in self.prefs.get('never_effects', [])]
+        if kind.lower() in never_any:
+            self.notes.append(f'OWNER {where}: the owner never wants {kind} anywhere (rated in the sampler)')
         if not props:
             return
         seen = set()
+        for n in names:
+            # what the owner said about this effect on this prop in the sampler: settings to move away from
+            for src in [n] + [g for g, e in props.items() if e.get('kind') == 'group' and n in e.get('members', [])]:
+                for r in (props.get(src) or {}).get('ratings', []):
+                    tune = [x for x in r.get('rating', []) if x.startswith('too ')]
+                    if r.get('effect', '').lower() == kind.lower() and (tune or r.get('words')) \
+                            and (src, r.get('variant'), 'rated') not in seen:
+                        seen.add((src, r.get('variant'), 'rated'))
+                        sets = ', '.join(f'{short_name(k)}={v}' for k, v in r.get('settings', {}).items()) or 'xLights defaults'
+                        self.notes.append(f'owner rated {kind} on "{src}" ({sets}): {", ".join(r.get("rating", []))}'
+                                          + (f' - "{r["words"]}"' if r.get('words') else '') + f' ({where})')
         for n in names:
             chain = [n] + [g for g, e in props.items() if e.get('kind') == 'group' and n in e.get('members', [])]
             for src in chain:
@@ -925,6 +939,10 @@ def build(plan_path, check_only=False, force=False):
         if auto.exists() and auto.stat().st_mtime > P.out.stat().st_mtime:
             die(f'The owner has edited the draft in xLights ({auto.name} is newer). Ask them to save it, then use their '
                 f'save as "base" and build into the draft again.')
+        if xlights_running() and '.ai-draft' not in P.out.resolve().parent.parts:
+            die(f'xLights is open, and nothing proves it doesn\'t have {P.out.name} open. Keep the working draft in the '
+                f'show folder\'s hidden ".ai-draft" folder (xLights\' Open dialog doesn\'t show it, and the owner only ever '
+                f'opens numbered versions), or close xLights first.')
     elif P.out.exists() and xlights_running():
         die(f'xLights is open, and {P.out.name} already exists. xLights rewrites the whole sequence when it saves, so '
             f'overwriting a file it may have open loses work. Write a new numbered name, or close xLights first.')
@@ -1071,9 +1089,9 @@ def build(plan_path, check_only=False, force=False):
     shutil.move(str(tmp), str(P.out))
     print(f'wrote {P.out}')
     if draft:
-        print('This is the working draft: build into it as often as you like. When you show the owner a pass, or '
-              'they approve one, save it as the next numbered version: xsq_tool.py keep "<draft>" "<Song - AI v3.xsq>". '
-              'If the draft is open in xLights, ask them to close and reopen it to see the new version.')
+        print('This is the working draft: build into it as often as you like, but never open it in xLights. When you '
+              'show the owner a pass, or they approve one, save it as the next numbered version in the show folder: '
+              'xsq_tool.py keep "<draft>" "<Song - AI v3.xsq>", and they open that.')
     elif xlights_running():
         print('xLights is open: open this NEW file there (File > Open). Do not let anyone edit a file xLights has '
               'open from outside xLights: it rewrites the whole sequence when it saves.')

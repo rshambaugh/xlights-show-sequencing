@@ -1,5 +1,27 @@
 # Changes
 
+## 0.7.0 (2026-12-21): see and rate effects
+
+**New**
+- `scripts/sampler.py`: the owner sees and rates effects before the AI uses them. It makes short
+  samples of a few effects on the owner's own props, each in up to three versions (xLights' own
+  starting settings, then the recipes from the settings guide that fit the prop). xLights renders
+  them with no window, so the xLights you have open isn't touched. A page on your computer plays
+  each one. Click any words that fit (love, like, too fast, too slow, too busy, too plain, too
+  dark, not on this prop, never on this prop, never anywhere) and add your own. Each click saves
+  at once.
+- `sampler.py apply` writes the ratings into `preferences.json`, with a backup first. Every build
+  after that names what you rated and at which settings, so the AI keeps what you loved, moves
+  away from "too fast" or "too busy", and flags anything you ruled out (on one prop, or anywhere).
+- The page draws each prop's pixels straight from the render; custom models keep their real
+  shape. With `--video`, when xLights is closed, the sampler also asks xLights for its own
+  house-preview video (not yet tested on a real show; the pixel view is).
+- Renders are cached, and samples live in the show folder's hidden `.ai-draft/samples/` folder.
+
+**Fixed**
+- The working draft now lives in the hidden `.ai-draft` folder. A draft anywhere else is never
+  rebuilt while xLights is open, since nothing can prove xLights doesn't have it open.
+
 ## 0.6.1 (2026-12-21): fewer files, and show check fixes from a second review
 
 **Changed**
