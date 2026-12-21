@@ -73,7 +73,7 @@ Top level:
 | Key | Meaning |
 |---|---|
 | `show_folder` | folder with `xlights_rgbeffects.xml`; targets are checked against it |
-| `xlights_version` | optional: the owner's xLights version (Help > About), e.g. `"2025.13"`. Only needed when the build says it couldn't read the installed version; the new sequence is marked with it so xLights updates old settings correctly |
+| `xlights_version` | optional: the owner's xLights version (Help > About), e.g. `"2025.13"`. Required when the build stops because it can't read which xLights is installed (it can on a Mac, and usually on Windows); the new sequence is marked with it, so it is never newer than the owner's xLights |
 | `base` | optional: the owner's latest save. Everything in it is kept exactly; new effects go on new layers |
 | `out` | the file to write, never the same as `base`. Use the working draft (".ai-draft/Song - AI draft.xsq", hidden in the show folder so it is never opened in xLights), rebuilt in place with one `.previous` copy; any other name must not exist yet. Save a pass the owner sees with `xsq_tool.py keep` |
 | `media`, `duration`, `frame_ms` | audio and length; taken from `base` when there is one (`frame_ms` default 25) |

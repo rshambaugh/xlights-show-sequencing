@@ -15,8 +15,8 @@
   are dark. That run found and fixed these:
   - Fan, Galaxy and Shockwave lost their "Scale to Buffer" setting because new sequences were
     marked with an old xLights version. New sequences now take your layout's version, never newer
-    than the xLights on your computer. Where the AI can't read which xLights you have, it says so and asks
-    you.
+    than the xLights on your computer. Where it can't tell which xLights you have, it stops and asks you for
+    your version.
   - Guitar, Piano and Text recipes now say which timing track they need, and the builder stops if
     a recipe's blank (like `<the owner's note track>`) wasn't filled in.
   - Settings can ramp across an effect (`"ramp 0 100"`), which two Fill recipes needed.

@@ -1,6 +1,9 @@
 """The phrase score check, the sequence version stamp, and the recipe harness's folder guard."""
 import json
 import subprocess
+from contextlib import redirect_stdout
+from io import StringIO
+from xml.etree import ElementTree as ET
 import sys
 import tempfile
 from pathlib import Path
@@ -124,24 +127,71 @@ def test_template_from_sections():
         assert s['phrases'][1]['changes'][0]['kind'] == 'look_change'
 
 
+def _layout(show, version=None):
+    v = f' SourceVersion="{version}"' if version else ''
+    (show / 'xlights_rgbeffects.xml').write_text(f'<xrgb><models><model name="A"{v}/></models></xrgb>')
+
+
 def test_sequence_version_never_newer_than_installed_xlights():
     with tempfile.TemporaryDirectory() as d:
         show = Path(d)
         original = xsq_tool.installed_version
         try:
             xsq_tool.installed_version = lambda: '2025.10'
-            (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A" SourceVersion="2099.01"/></models></xrgb>')
-            v, note = xsq_tool.new_sequence_version(show)
-            assert v == '2025.10' and note and '2099.01' in note
-            (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A" SourceVersion="2025.04"/></models></xrgb>')
-            assert xsq_tool.new_sequence_version(show) == ('2025.04', None)
-            (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A"/></models></xrgb>')
-            assert xsq_tool.new_sequence_version(show) == (xsq_tool.SKELETON_VERSION, None)
-            # xLights' version can't be read here: the layout's version, with a note to check theirs
+            _layout(show, '2099.01')
+            v, note, err = xsq_tool.new_sequence_version(show)
+            assert v == '2025.10' and note and '2099.01' in note and err is None
+            _layout(show, '2025.04')
+            assert xsq_tool.new_sequence_version(show) == ('2025.04', None, None)
+            _layout(show)
+            assert xsq_tool.new_sequence_version(show) == (xsq_tool.SKELETON_VERSION, None, None)
+            # the plan's own version is checked: a real version, not newer than the install
+            assert xsq_tool.new_sequence_version(show, '2025.04') == ('2025.04', None, None)
+            assert xsq_tool.new_sequence_version(show, '2026.02')[2]
+            assert xsq_tool.new_sequence_version(show, 'latest')[2]
+        finally:
+            xsq_tool.installed_version = original
+
+
+def test_unknown_install_never_makes_a_future_sequence():
+    """Where the installed xLights can't be read, a layout from a newer xLights stops the build until the
+    plan names the owner's version; nothing is written."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root)
+        layout = show / 'xlights_rgbeffects.xml'
+        layout.write_text(layout.read_text().replace('<model name="Line A"', '<model name="Line A" SourceVersion="2099.01"'))
+        out = show / '.ai-draft' / 'Song - AI draft.xsq'
+        body = {'show_folder': str(show), 'duration': 4, 'frame_ms': 25, 'out': str(out),
+                'effects': [{'target': 'Line A', 'start': 0, 'end': 1, 'effect': 'On', 'colors': ['#FF0000']}]}
+        plan = root / 'plan.json'
+        original = xsq_tool.installed_version
+        try:
             xsq_tool.installed_version = lambda: None
-            (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A" SourceVersion="2026.02"/></models></xrgb>')
-            v, note = xsq_tool.new_sequence_version(show)
-            assert v == '2026.02' and note and 'xlights_version' in note
+            v, note, err = xsq_tool.new_sequence_version(show)
+            assert v is None and err and 'xlights_version' in err
+            plan.write_text(json.dumps(body))
+            try:
+                with redirect_stdout(StringIO()):
+                    xsq_tool.build(plan)
+            except SystemExit as exc:
+                assert exc.code == 1
+            else:
+                raise AssertionError('the build must stop')
+            assert not out.exists()
+            plan.write_text(json.dumps({**body, 'xlights_version': 'newest'}))
+            try:
+                with redirect_stdout(StringIO()):
+                    xsq_tool.build(plan)
+            except SystemExit:
+                pass
+            else:
+                raise AssertionError('a malformed version must stop the build')
+            assert not out.exists()
+            plan.write_text(json.dumps({**body, 'xlights_version': '2025.13'}))
+            with redirect_stdout(StringIO()):
+                xsq_tool.build(plan)
+            assert ET.parse(out).getroot().findtext('head/version') == '2025.13'
         finally:
             xsq_tool.installed_version = original
 

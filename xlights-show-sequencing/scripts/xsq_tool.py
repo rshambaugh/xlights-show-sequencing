@@ -971,19 +971,32 @@ def installed_version():
     return None
 
 
-def new_sequence_version(show):
-    """(version to stamp, note or None). The layout's version, but never newer than the installed xLights:
-    a sequence claiming a future version would skip the migrations the older xLights would apply."""
+VERSION_FORMAT = re.compile(r'^\d{4}\.\d{1,2}(\.\d{1,3})?$')
+
+
+def new_sequence_version(show, given=None):
+    """(version to stamp, note or None, error or None). Never newer than the xLights that will open it: a
+    sequence claiming a future version skips the setting upgrades the older xLights would apply.
+    given is the plan's "xlights_version", the owner's own xLights (Help > About)."""
     lay, inst = layout_version(show), installed_version()
+    if given is not None:
+        g = str(given).strip()
+        if not VERSION_FORMAT.match(g):
+            return None, None, (f'"xlights_version": "{g}" is not an xLights version; use the one in xLights\' '
+                                f'Help > About, like "2025.13"')
+        if inst and version_key(g) > version_key(inst):
+            return None, None, (f'"xlights_version": "{g}" is newer than the xLights {inst} on this computer; '
+                                f'use the owner\'s version from Help > About')
+        return g, None, None
     v = max(lay or '', SKELETON_VERSION, key=version_key)
     if inst and version_key(v) > version_key(inst):
         return inst, (f'the layout was saved by xLights {lay}, newer than the xLights {inst} on this computer; '
-                      f'the sequence is marked {inst}. Open it with the xLights that saves this layout')
-    if not inst and lay and version_key(v) > version_key(SKELETON_VERSION):
-        return v, (f"couldn't read which xLights is installed here, so the sequence is marked {v}, the version "
-                   f'that last saved the layout. Ask the owner which xLights they open it with (Help > About); '
-                   f'if it is older than {v}, rebuild with "xlights_version" set to theirs in the plan')
-    return v, None
+                      f'the sequence is marked {inst}. Open it with the xLights that saves this layout'), None
+    if not inst and version_key(v) > version_key(SKELETON_VERSION):
+        return None, None, (f"can't read which xLights is installed here, and the layout was saved by xLights {lay}. "
+                            f'Ask the owner for their version (xLights Help > About) and put it in the plan as '
+                            f'"xlights_version", so the sequence is never marked newer than their xLights')
+    return v, None, None
 
 
 # effects whose settings xLights rewrites when the sequence's version is older (from the xLights source)
@@ -1017,12 +1030,13 @@ def build(plan_path, check_only=False, force=False):
     P.run()
     if P.base:
         P.seq_version = ET.parse(P.base).getroot().findtext('head/version') or ''
-    elif P.p.get('xlights_version'):              # the owner's own xLights, when it can't be read here
-        P.seq_version = str(P.p['xlights_version'])
     else:
-        P.seq_version, note = new_sequence_version(P.show)
+        v, note, err = new_sequence_version(P.show, P.p.get('xlights_version'))
+        P.seq_version = v or SKELETON_VERSION
         if note:
             P.notes.append(note)
+        if err:
+            P.errors.append(err)
     for kind, (since, what) in VERSION_RULES.items():
         if version_key(P.seq_version) < version_key(since) and any(
                 str(e.get('effect', '')).lower() == kind.lower() for e in P.p.get('effects', [])):
