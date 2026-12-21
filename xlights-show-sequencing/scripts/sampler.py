@@ -285,11 +285,15 @@ def xsq_tool_members(L, group, seen=()):
 # ---- the house-preview video, from xLights itself -----------------------------------------------------------
 
 def automation(port, cmd, **params):
-    url = f'http://127.0.0.1:{port}/{cmd}'
-    if params:
-        url += '?' + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(url, timeout=900) as r:
-        return r.read().decode('utf-8', 'replace')
+    # JSON to /xlDoAutomation: query strings would need %20 (xLights doesn't read "+" as a space)
+    req = urllib.request.Request(f'http://127.0.0.1:{port}/xlDoAutomation', method='POST',
+                                 data=json.dumps({'cmd': cmd, **params}).encode(),
+                                 headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=900) as r:
+            return r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:      # xLights says why in the body: pass it on
+        raise OSError(f'{cmd}: {e.code} {e.read().decode("utf-8", "replace")[:300]}') from None
 
 
 def find_port():
@@ -363,7 +367,8 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system
 header{padding:16px 20px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0 0 4px}
 p.dim,.dim{color:var(--dim)}main{display:grid;gap:16px;padding:16px 20px;max-width:1100px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
-.card h2{font-size:16px;margin:0 0 2px}.view{margin:10px 0;background:#000;border-radius:6px;overflow:hidden}
+.card h2{font-size:16px;margin:0 0 2px}.view{margin:10px 0;background:#000;border-radius:6px;overflow:hidden;display:flex;gap:12px;align-items:center;justify-content:center}
+.house video{height:360px;width:auto;max-width:40vw}.px{flex:1;min-width:0}
 video{width:100%;display:block}canvas{display:block;margin:0 auto;image-rendering:pixelated}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 button{background:#2a2a2a;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:5px 12px;font:inherit;cursor:pointer}
@@ -380,18 +385,23 @@ async function boot() {
   S = await (await fetch('samples.json')).json();
   R = await (await fetch('ratings.json')).json();
   const hasVideo = (await fetch('preview.mp4', {method: 'HEAD'})).ok;
-  if (!hasVideo) { try { P = await (await fetch('pixels.json')).json(); } catch (e) {} }
+  try { P = await (await fetch('pixels.json')).json(); } catch (e) {}
   document.getElementById('how').textContent = hasVideo
-    ? 'Each look plays in your house preview, made by xLights. Pick as many words as fit, add your own, and they are saved as you go.'
+    ? 'Each look plays in your house preview (made by xLights) beside a close-up of the prop\'s pixels. Pick as many words as fit, add your own, and they are saved as you go.'
     : 'Each look shows the prop\'s pixels from the xLights render (a flat view, not the house preview). Pick as many words as fit, add your own, and they are saved as you go.';
-  if (hasVideo) { V = $('video', {src: 'preview.mp4', preload: 'auto', playsInline: true, controls: true}); }
+  if (hasVideo) { V = $('video', {src: 'preview.mp4', preload: 'auto', playsInline: true, muted: true}); }
   const list = document.getElementById('list');
   S.samples.forEach((s, i) => list.append(card(s, i, hasVideo)));
 }
 function card(s, i, hasVideo) {
   const view = $('div', {className: 'view'});
   const play = $('button', {className: 'play', textContent: '▶ Play'});
-  play.onclick = () => hasVideo ? playVideo(view, s) : playPixels(view, s);
+  play.onclick = () => {
+    const px = $('div', {className: 'px'});
+    if (hasVideo) { const hv = $('div', {className: 'house'}); view.replaceChildren(hv, px); playVideo(hv, s); }
+    else view.replaceChildren(px);
+    playPixels(px, s);
+  };
   const saved = $('div', {className: 'saved'});
   const r = R[s.id] || {rating: [], words: ''};
   const btns = $('div', {className: 'btns'});
@@ -413,13 +423,14 @@ async function save(s, r, saved) {
   saved.textContent = res.ok ? 'Saved' : 'Not saved: is the sampler still running?';
 }
 function playVideo(view, s) {
-  view.replaceChildren(V); V.currentTime = s.start; V.play();
+  view.replaceChildren(V); V.currentTime = s.start;
+  V.play().catch(() => V.addEventListener('canplay', () => V.play().catch(() => {}), {once: true}));
   V.ontimeupdate = () => { if (V.currentTime >= s.end) { V.pause(); V.currentTime = s.start; } };
 }
 function playPixels(view, s) {
   const clip = (P && P.clips[s.id]) || [];
   if (!clip.length) { view.textContent = 'No pixel view for this sample (open samples.xsq in xLights to watch it).'; return; }
-  const maxW = Math.min(1000, view.clientWidth || 800);
+  const maxW = Math.min(1000, view.clientWidth || 600);
   const lines = clip.every(p => p.rows === 1);      // strands, arches, outlines: one per row, stacked
   const totalCols = lines ? Math.max(...clip.map(p => p.cols)) : clip.reduce((a, p) => a + p.cols + 2, 0);
   const maxRows = lines ? clip.length * 3 : Math.max(...clip.map(p => p.rows));

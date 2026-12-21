@@ -1,5 +1,17 @@
 # Changes
 
+## 0.7.2 (2026-12-21)
+
+**Fixed**
+- The sampler's `--video` option works. It was tested on a real show with xLights closed: it
+  starts xLights in the background, saves xLights' own house-preview video of the samples (about
+  7 seconds for 21 seconds of samples), and closes xLights again. It had failed with "Sequence
+  not found" on show folders whose names have spaces.
+- The rating page plays the house video beside a close-up of the prop's pixels, together. The
+  house video is small (xLights records its preview pane at the size the background window
+  opens), so the close-up is where the detail is.
+- When xLights refuses a step, the sampler now says xLights' own reason.
+
 ## 0.7.1 (2026-12-21)
 
 **Fixed** (from a review of 0.7.0)

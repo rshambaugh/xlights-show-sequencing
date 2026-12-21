@@ -87,8 +87,10 @@ no-window render (the xLights the owner has open is not touched) and caches the 
 lives in the show folder's hidden `.ai-draft/samples/<name>/` (on a Mac, xLights can only read
 folders the owner has opened in it). With `--video`, and only when xLights is closed, it starts
 xLights in the background, exports xLights' own house-preview video of the samples, and closes it.
-Without the video, the page shows each prop's pixels drawn from the render (a flat view; custom
-models in their real shape).
+The page always shows a close-up of each prop's pixels drawn from the render (custom models in
+their real shape); with the video it plays the house preview beside it. The house video is small,
+so it shows where the look sits on the house, and the close-up shows the detail. Ask the owner to
+save and close xLights before a `--video` round; never close it for them.
 
 `serve` prints a page address on this computer only. Give it to the owner: they press Play on each
 look, click any words that fit and add their own. Each click is saved at once. Then `apply` writes
