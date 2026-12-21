@@ -55,14 +55,9 @@ use their exact group names from then on.
   `--export <csv>`. A wrong or partial channel map makes working props look dark in every check.
 - **Groups of submodels** (wings, arms, segments) are real targets: give a plan the group or
   `"Model/Submodel"` names, and the builder writes them into the parent model's row the way xLights does.
-- **DMX fixtures** (moving heads, floods, servos) are listed as DMX. This skill does not sequence them
-  yet: their channels are pan, tilt, colour and dimmer, not pixels. Leave them alone, tell the person,
-  and ask how they want them handled (often they keep their own effects on those rows). If they want
-  help anyway, don't trust the fixture manual: ask them to test each channel live in the yard first
-  and write down the real values (pan and tilt limits, focus, colour-wheel order, gobo and prism
-  values), and keep lamp, reset and control channels at 0. DMX fixtures belong outside the pixel
-  groups (an "all lights" group with a moving head in it sends pixel colours to its motors); the
-  layout reader warns when one is in a group.
+- **DMX fixtures** (moving heads, floods, servos) are not sequenced by this skill yet. Leave them
+  alone, tell the person, and ask how they want them handled; before helping with one, read
+  `references/xlights-traps.md` ("DMX fixtures").
 - **Layout quirks** are listed too: a prop already turned or flipped in the layout (mirroring it
   again in the sequence undoes the mirror), a singing face whose definition sets its own colours.
   Check them before applying a general rule to that prop.
@@ -104,9 +99,8 @@ the best playbook there is: it shows which effects they reach for, how they time
 layer, and how they set up faces. Skipping it was the first correction in this skill's own test:
 the owner had already hand-built many of the faces and effects, and the AI never looked.
 
-1. Find the same song or part. If it lives inside a longer mix, find its offset (cross-correlate the
-   two audio files' onset envelopes; a lag of 0 s confirms the same audio) and move every time onto
-   your file's clock.
+1. Find the same song or part. If it lives inside a longer mix, move its times onto your file's
+   clock first (`references/audio-analysis.md`, "The same song inside an older mix").
 2. Dump every effect in that window (`scripts/xsq_tool.py dump SEQ.xsq --start A --end B --grid
    analysis/beats.txt`, add `--list --settings` for each effect's exact settings). Read the
    patterns, not the single effects: which prop answers which instrument, what repeats on every hit,
@@ -132,19 +126,13 @@ the owner had already hand-built many of the faces and effects, and the AI never
    joins by ear, then `--parts 0,T1,T2`. Each part gets its own tempo, sections and plan.
 3. Run `scripts/analyse_audio.py SONG --out analysis/` (stems from Demucs with `--stems`). It
    writes beats, bars, onsets, kicks, sections, lulls and repeated passages as timing tracks xLights
-   imports, a loudness envelope, and a summary. Treat everything it finds as leads: check tempo by
-   ear (it prints the half and double), and check every big hit on the waveform. It also finds
-   textures: `wubs.txt` (bass swells, labelled by size) and `plucks.txt` (quiet high notes between
-   them), with `bass/mids/highs.csv` envelopes an effect can follow (`"envelope"`, `"size_from_label"`).
-   **Then always run `scripts/vamp_analyse.py SONG --out analysis/vamp/`** when the Vamp plugins are
-   installed: the Queen Mary beat, bar, onset, segment and key finders xLights itself uses, and
-   Silvet note names (`notes.txt`, run it on a stem for a clean line). Where two beat trackers agree,
-   trust the grid; where they differ, listen. Note names drive props tuned to notes
-   (`"target_by_label": {"C": "prop", ...}`); `scripts/pluck_notes.py` gives each pluck its note so a
-   pluck lights the prop tuned to it, if the owner has props tuned to notes. When a song has a distinct
-   sound (wubs, plucks, bells, a riff), tell the owner and ask how their display should answer it,
-   one question, in their prop names; record the answer in their playbook. Never assume another
-   owner's answer (`references/sequencing-craft.md`, "Distinct sounds").
+   imports, a loudness envelope, textures (wubs, plucks, band envelopes) and a summary. Treat
+   everything it finds as leads: check tempo by ear (it prints the half and double), and check every
+   big hit on the waveform. **Then always run `scripts/vamp_analyse.py SONG --out analysis/vamp/`**
+   when the Vamp plugins are installed (xLights' own beat, bar and segment finders, and note names).
+   When a song has a distinct sound (wubs, plucks, bells, a riff), ask the owner, one question in
+   their prop names, how their display should answer it, and record it in their playbook. Details:
+   `references/audio-analysis.md` ("Textures, notes and the Vamp plugins").
 4. If anyone sings, transcribe the vocal stem word by word (`scripts/vocal_check.py words`). The
    lyric sheet misses ad-libs, echoes and repeated chants.
 5. Mark by listening and on the waveform: phrases and sections, kicks, stops, fills, fast runs,
@@ -175,13 +163,12 @@ like, which prop shapes it suits and which musical moments it fits. Build mostly
 own vocabulary (Step 0b), and bring in an effect they've never used one at a time, in a short
 passage, asking first. **Recommend settings, not just an effect name.** For each moment and prop,
 pick the effect and then the settings that make it fit: speed to the tempo, direction to the travel,
-count and size to the prop, from `references/effect-settings.md` (what every setting of every
-effect does on screen, recipes by moment and prop, and traps that make an effect look broken). It
-is large: never read it whole. Read one effect's section (search for `## Name`), or use the two
-commands below.
-`scripts/xsq_tool.py effects "Name"` prints one effect's settings with ranges and what each does;
-`scripts/xsq_tool.py recipes build "mega tree"` finds recipes by moment and prop. Say in a line why
-you chose those settings, so the owner can steer.
+count and size to the prop. `scripts/xsq_tool.py effects "Name"` prints one effect's settings with
+ranges, what each does on screen, recipes by moment and prop, and the traps that make it look
+broken; `scripts/xsq_tool.py recipes build "mega tree"` finds recipes by moment and prop. Use those
+two commands; never open `references/effect-settings.json` or `effect-catalog.json` directly (they
+are large data files the scripts read). Say in a line why you chose those settings, so the owner can
+steer.
 
 ## Step 3: build a short passage, check it, then extend
 
@@ -250,16 +237,13 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
      in their sequence. A check result is a lead to look at, not a verdict.
 2. **Then always run `scripts/show_check.py SHOW.xsq SHOW.fseq --layout <show folder> --plan
    plan.json`** (add `--sections sections.json` from the playbook's section table when the owner
-   has named them). It measures what passing fseq_check does not: a prop held on one effect
-   family all song (Marquee and Single Strand are both chases; a new name is not a new look), one
-   family filling the display, the whole display one colour, every street section the same colour
-   at the same moment, sections holding one colour longer than two bars (bar length from the
-   sequence's Bars or Beats timing track), the owner's street groups never leading, and plan leads with no effects.
-   **A sequence it marks NOT READY TO SHOW is not shown.** Fix the plan (different colours per
-   section, the owner's groups as leads, a change of look between sections) and run it again. Its
-   limits come from a real sequence its owner rejected as the same effects over and over in one
-   colour at a time (`references/sequencing-craft.md`, "Show check"); the owner's playbook still wins (if they want arches sweeping all song, that is
-   theirs to say).
+   has named them). It measures sameness that passing fseq_check misses: one effect family on a prop
+   or across the display all song (a new name is not a new look), the display or every street
+   section in one colour at once, colours held longer than two bars, the owner's street groups never
+   leading, and plan leads with no effects. **A sequence it marks NOT READY TO SHOW is not shown.**
+   Fix the plan and run it again. What it measures and where its limits come from:
+   `references/sequencing-craft.md` ("Show check"); the owner's playbook still wins (if they want
+   arches sweeping all song, that is theirs to say).
 3. Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
 4. **Passing both checks is not enough.** Watch it in xLights with the audio at normal speed and
    ask: does it feel like this song? Fix repetitive, off-phrase or late spots yourself. Review a

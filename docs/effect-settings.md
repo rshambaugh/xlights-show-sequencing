@@ -5,6 +5,9 @@ the render. `scripts/xsq_tool.py effects "Name"` prints the same for one effect,
 `scripts/xsq_tool.py recipes "build" "mega tree"` finds recipes by moment and prop. The owner's
 playbook always wins. Notes marked (unverified) were not settled by the source.
 
+This file is generated from `xlights-show-sequencing/references/effect-settings.json` by
+`tools/build_docs.py`. Edit the JSON, then run the script.
+
 ## Adjust
 
 Nothing of its own: it rewrites the brightness of the red, green and blue channels of whatever the layers below it are showing, for example capping brightness, inverting colours, or boosting one colour channel.

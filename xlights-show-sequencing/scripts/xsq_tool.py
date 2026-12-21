@@ -306,8 +306,8 @@ def show_recipes(words):
                       + ', '.join(f'{plan_name(k, m["settings"])}={v}' for k, v in r['settings'].items())
                       + f'. {r.get("why", "")}')
     if not hits:
-        print('no recipe mentions all of: ' + ', '.join(words) + '. Try fewer words, or read '
-              'references/effect-settings.md.')
+        print('no recipe mentions all of: ' + ', '.join(words) + '. Try fewer words, or list one '
+              'effect\'s recipes with: xsq_tool.py effects "Name"')
 
 
 def usage(paths):

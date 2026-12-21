@@ -132,6 +132,9 @@ These limits come from one house. Treat a failure as a strong prompt to look, an
 a reason to watch closely; the owner's own sections (`--sections`) beat the layout guess, and the
 owner's playbook beats every limit.
 
+Bar length for the colour-hold check comes from the sequence's Bars timing track, or its Beats
+track (four beats to a bar) when there is no Bars track.
+
 The family repetition counts look, not names: Marquee, Single Strand, Bars and Meteors are all a
 chase along a line. Bars moving outward from a centre counts as a burst, and Bars set to Custom
 (static stripes) as a texture. Both sequences have most props spending over 75% of their time in one family;

@@ -50,6 +50,17 @@ ones a plan walks into; the rest you catch by measuring the render and watching 
 - **Frame length must match.** Sequences at 24 ms or 50 ms exist. When adding to a sequence, use its
   frame length (the tool takes it from `base`).
 
+## DMX fixtures
+
+Moving heads, floods and servos are listed as DMX by the layout reader. This skill does not sequence
+them yet: their channels are pan, tilt, colour and dimmer, not pixels. Leave them alone, tell the
+person, and ask how they want them handled (often they keep their own effects on those rows). If they
+want help anyway, don't trust the fixture manual: ask them to test each channel live in the yard
+first and write down the real values (pan and tilt limits, focus, colour-wheel order, gobo and prism
+values), and keep lamp, reset and control channels at 0. DMX fixtures belong outside the pixel
+groups: an "all lights" group with a moving head in it sends pixel colours to its motors. The layout
+reader warns when one is in a group.
+
 ## Files and layout
 
 - **Absolute media paths.** `.xsq` files store the audio path in full. On another machine, repoint

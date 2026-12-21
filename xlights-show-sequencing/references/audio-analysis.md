@@ -59,6 +59,28 @@ loudness envelope.
   lot, so read these as leads: they tell you where a look or a face sync must be done again.
 - **Sung words:** `vocal_check.py words` transcribes the vocal stem (see singing-faces.md).
 
+## Textures, notes and the Vamp plugins
+
+- **Textures:** `analyse_audio.py` also writes `wubs.txt` (bass swells, labelled by size) and
+  `plucks.txt` (quiet high notes between them), with `bass.csv`, `mids.csv` and `highs.csv`
+  envelopes an effect can follow (plan `"envelope"`, `"size_from_label"`).
+- **Always run `vamp_analyse.py SONG --out analysis/vamp/`** when the Vamp plugins are installed:
+  the Queen Mary beat, bar, onset, segment and key finders xLights itself uses, and Silvet note
+  names (`notes.txt`; run it on a stem for a clean line). Where two beat trackers agree, trust the
+  grid; where they differ, listen.
+- **Notes drive props tuned to notes:** a plan's `"target_by_label": {"C": "prop", ...}` lights the
+  prop tuned to each note, and `pluck_notes.py` gives each pluck its note. Only if the owner has
+  props tuned to notes.
+- **A distinct sound** (wubs, plucks, bells, a riff): tell the owner and ask how their display
+  should answer it, one question, in their prop names, and record the answer in their playbook.
+  Never assume another owner's answer (`sequencing-craft.md`, "Distinct sounds").
+
+## The same song inside an older mix
+
+When the owner's hand-built version of a song lives inside a longer mix, find its offset:
+cross-correlate the two audio files' onset envelopes (a lag of 0 s confirms the same audio), then
+move every time onto your file's clock before you dump or reuse their effects.
+
 ## Setting up the tools
 
 `python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt` gives librosa, numpy,
