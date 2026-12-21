@@ -1,0 +1,914 @@
+#!/usr/bin/env python3
+"""Read and write xLights sequences (.xsq) for ANY layout, so effects go straight into the file
+instead of being clicked in by hand or hand-written as XML.
+
+    python3 xsq_tool.py dump  SEQ.xsq [--start 30 --end 60] [--element "Windows"] [--grid analysis/beats.txt] [--csv out.csv]
+    python3 xsq_tool.py check PLAN.json            # validate a plan against the layout, list the xLights traps it hits
+    python3 xsq_tool.py build PLAN.json            # write the new .xsq (never overwrites an existing file)
+
+dump   lists every effect (element, layer, start, end, effect, colours, settings) and a per-prop
+       summary. Use it to study the owner's own hand-built sequences (SKILL.md Step 0b) and to copy
+       their exact settings into a plan ("settings": "<the string dump printed>").
+build  reads a plan (JSON, format in references/effect-writing.md), checks every target against the
+       layout in the show folder (xlights_rgbeffects.xml), and writes a sequence xLights opens as
+       normal. With "base" it adds to the owner's latest save and leaves every existing effect,
+       layer, timing track and setting untouched. Render it in xLights (or headless) afterwards.
+
+What it handles for you:
+  - groups expanded to their member props where a group canvas would light only its outer edge
+    (Marquee, Single Strand, Fill, Curtain, Meteors on an outline), optionally staggered left to
+    right so a move travels across the display
+  - hits repeated on every mark of a timing file (kicks, beats, words), optionally cycling
+    through a list of targets (left, middle, right, all) and colours
+  - light-up words: one target per word, matched from a word timing file
+  - brightness that follows the music (value curve from analyse_audio.py's envelope.csv)
+  - layers: higher "priority" draws on top; effects never overlap inside a layer
+  - row order: group rows are written before model rows, so a per-prop hit is not covered by a
+    whole-house group row underneath it
+  - traps reported before you render (references/xlights-traps.md)
+Standard library only (Python 3.8+).
+"""
+import argparse
+import bisect
+import csv
+import difflib
+import json
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import xlights_layout  # noqa: E402
+
+# ---------------------------------------------------------------- effect presets
+# Friendly parameter -> (xLights setting key, default). Keys come from sequences saved by xLights
+# 2024-2026. Any key that starts with E_, T_ or B_ can also be given directly in "params".
+PRESETS = {
+    'On': {'start': ('E_TEXTCTRL_Eff_On_Start', 100), 'end': ('E_TEXTCTRL_Eff_On_End', 100),
+           'shimmer': ('E_CHECKBOX_On_Shimmer', 0), 'cycles': ('E_TEXTCTRL_On_Cycles', 1.0)},
+    'Bars': {'direction': ('E_CHOICE_Bars_Direction', 'up'), 'bars': ('E_SLIDER_Bars_BarCount', 2),
+             'cycles': ('E_TEXTCTRL_Bars_Cycles', 1.0), 'gradient': ('E_CHECKBOX_Bars_Gradient', 0),
+             'highlight': ('E_CHECKBOX_Bars_Highlight', 0), '3d': ('E_CHECKBOX_Bars_3D', 0)},
+    'Marquee': {'band': ('E_SLIDER_Marquee_Band_Size', 3), 'skip': ('E_SLIDER_Marquee_Skip_Size', 2),
+                'speed': ('E_SLIDER_Marquee_Speed', 6), 'thickness': ('E_SLIDER_Marquee_Thickness', 50),
+                'reverse': ('E_CHECKBOX_Marquee_Reverse', 0), 'stagger': ('E_SLIDER_Marquee_Stagger', 0)},
+    # chase size and count are E_SLIDER_Color_Mix1 / E_SLIDER_Number_Chases (no "Chase_" in the name):
+    # xLights silently ignores the "Chase_"-prefixed spellings and renders a 10% chase
+    'Single Strand': {'chase': ('E_CHOICE_Chase_Type1', 'Left-Right'), 'chases': ('E_SLIDER_Number_Chases', 1),
+                      'rotations': ('E_TEXTCTRL_Chase_Rotations', 1.0), 'size': ('E_SLIDER_Color_Mix1', 10),
+                      'color_mix': ('E_SLIDER_Color_Mix1', 10),
+                      'group_all': ('E_CHECKBOX_Chase_Group_All', 0),
+                      # fade: None, From Head, From Tail, Head and Tail, Middle (the old 3D Fade checkbox
+                      # was retired in xLights 2024.15; 'fade_3d': 1 still works and means From Head)
+                      'fade': ('E_CHOICE_Fade_Type', 'None'), 'fade_3d': ('E_CHOICE_Fade_Type', 'None'),
+                      # the tab: Chase, Skips or FX. xLights reads E_NOTEBOOK_SSEFFECT_TYPE; any other
+                      # spelling is ignored and the effect renders as a chase
+                      '_tab': ('E_NOTEBOOK_SSEFFECT_TYPE', 'Chase')},
+    'Curtain': {'edge': ('E_CHOICE_Curtain_Edge', 'left'), 'effect': ('E_CHOICE_Curtain_Effect', 'open'),
+                'speed': ('E_TEXTCTRL_Curtain_Speed', 1.0), 'swag': ('E_SLIDER_Curtain_Swag', 0),
+                'repeat': ('E_CHECKBOX_Curtain_Repeat', 0)},
+    'Wave': {'direction': ('E_CHOICE_Wave_Direction', 'Left to Right'), 'type': ('E_CHOICE_Wave_Type', 'Sine'),
+             # waves: how many waves across the prop, 0.2 to 4. xLights saves it as a slider where
+             # 900 = one wave; settings_text() converts (a bare "2" in the text box renders 2/900 of a wave)
+             'speed': ('E_TEXTCTRL_Wave_Speed', 10), 'waves': ('E_SLIDER_Number_Waves', 2),
+             'thickness': ('E_SLIDER_Thickness_Percentage', 40), 'height': ('E_SLIDER_Wave_Height', 60),
+             'mirror': ('E_CHECKBOX_Mirror_Wave', 0), '_colors': ('E_CHOICE_Fill_Colors', 'Palette')},
+    'Pinwheel': {'arms': ('E_SLIDER_Pinwheel_Arms', 3), 'speed': ('E_SLIDER_Pinwheel_Speed', 10),
+                 'twist': ('E_SLIDER_Pinwheel_Twist', 0), 'clockwise': ('E_CHECKBOX_Pinwheel_Rotation', 1),
+                 'thickness': ('E_SLIDER_Pinwheel_Thickness', 30), 'arm_size': ('E_SLIDER_Pinwheel_ArmSize', 300),
+                 'x': ('E_SLIDER_PinwheelXC', 0), 'y': ('E_SLIDER_PinwheelYC', 0),
+                 '_style': ('E_CHOICE_Pinwheel_Style', 'New Render Method'), '_3d': ('E_CHOICE_Pinwheel_3D', 'None')},
+    'Fan': {'revolutions': ('E_SLIDER_Fan_Revolutions', 720), 'blades': ('E_SLIDER_Fan_Num_Blades', 3),
+            'reverse': ('E_CHECKBOX_Fan_Reverse', 0), 'blade_width': ('E_SLIDER_Fan_Blade_Width', 50),
+            'blade_angle': ('E_SLIDER_Fan_Blade_Angle', 90), 'x': ('E_SLIDER_Fan_CenterX', 50),
+            'y': ('E_SLIDER_Fan_CenterY', 50), 'start_radius': ('E_SLIDER_Fan_Start_Radius', 1),
+            'end_radius': ('E_SLIDER_Fan_End_Radius', 300), 'blend': ('E_CHECKBOX_Fan_Blend_Edges', 0)},
+    'Spirals': {'count': ('E_SLIDER_Spirals_Count', 2), 'rotation': ('E_SLIDER_Spirals_Rotation', 12),
+                'thickness': ('E_SLIDER_Spirals_Thickness', 50), 'movement': ('E_TEXTCTRL_Spirals_Movement', 2),
+                'blend': ('E_CHECKBOX_Spirals_Blend', 0), '3d': ('E_CHECKBOX_Spirals_3D', 0),
+                'grow': ('E_CHECKBOX_Spirals_Grow', 0), 'shrink': ('E_CHECKBOX_Spirals_Shrink', 0)},
+    'Shockwave': {'x': ('E_SLIDER_Shockwave_CenterX', 50), 'y': ('E_SLIDER_Shockwave_CenterY', 50),
+                  'start_radius': ('E_SLIDER_Shockwave_Start_Radius', 1), 'end_radius': ('E_SLIDER_Shockwave_End_Radius', 140),
+                  'start_width': ('E_SLIDER_Shockwave_Start_Width', 20), 'end_width': ('E_SLIDER_Shockwave_End_Width', 60),
+                  'cycles': ('E_SLIDER_Shockwave_Cycles', 1), 'blend': ('E_CHECKBOX_Shockwave_Blend_Edges', 0)},
+    'Ripple': {'object': ('E_CHOICE_Ripple_Object_To_Draw', 'Circle'), 'movement': ('E_CHOICE_Ripple_Movement', 'Explode'),
+               'style': ('E_CHOICE_Ripple_Draw_Style', 'Solid'), 'thickness': ('E_SLIDER_Ripple_Thickness', 10),
+               'cycles': ('E_TEXTCTRL_Ripple_Cycles', 1.0), 'scale': ('E_SLIDER_Ripple_Scale', 100),
+               'x': ('E_SLIDER_Ripple_XC', 0), 'y': ('E_SLIDER_Ripple_YC', 0), '3d': ('E_CHECKBOX_Ripple3D', 0)},
+    'Butterfly': {'style': ('E_SLIDER_Butterfly_Style', 1), 'chunks': ('E_SLIDER_Butterfly_Chunks', 1),
+                  'skip': ('E_SLIDER_Butterfly_Skip', 2), 'speed': ('E_SLIDER_Butterfly_Speed', 10),
+                  'direction': ('E_CHOICE_Butterfly_Direction', 'Normal'), '_colors': ('E_CHOICE_Butterfly_Colors', 'Palette')},
+    'Twinkle': {'count': ('E_SLIDER_Twinkle_Count', 30), 'steps': ('E_SLIDER_Twinkle_Steps', 30),
+                'strobe': ('E_CHECKBOX_Twinkle_Strobe', 0), 'rerandom': ('E_CHECKBOX_Twinkle_ReRandom', 0),
+                '_style': ('E_CHOICE_Twinkle_Style', 'New Render Method')},
+    'Color Wash': {'cycles': ('E_TEXTCTRL_ColorWash_Cycles', 1.0), 'vfade': ('E_CHECKBOX_ColorWash_VFade', 0),
+                   'hfade': ('E_CHECKBOX_ColorWash_HFade', 0), 'reverse_fades': ('E_CHECKBOX_ColorWash_ReverseFades', 0),
+                   'shimmer': ('E_CHECKBOX_ColorWash_Shimmer', 0), 'circular': ('E_CHECKBOX_ColorWash_CircularPalette', 0)},
+    'Fill': {'direction': ('E_CHOICE_Fill_Direction', 'Up'), 'band': ('E_SLIDER_Fill_Band_Size', 0),
+             'skip': ('E_SLIDER_Fill_Skip_Size', 0), 'offset': ('E_SLIDER_Fill_Offset', 0),
+             'wrap': ('E_CHECKBOX_Fill_Wrap', 0), '_colors': ('E_CHOICE_Fill_Colors', 'Palette'),
+             '_px': ('E_CHECKBOX_Fill_Offset_In_Pixels', 0)},
+    'Meteors': {'direction': ('E_CHOICE_Meteors_Effect', 'Down'), 'count': ('E_SLIDER_Meteors_Count', 10),
+                'length': ('E_SLIDER_Meteors_Length', 25), 'speed': ('E_SLIDER_Meteors_Speed', 10),
+                '_type': ('E_CHOICE_Meteors_Type', 'Palette')},
+    'Galaxy': {'revolutions': ('E_SLIDER_Galaxy_Revolutions', 1440), 'x': ('E_SLIDER_Galaxy_CenterX', 50),
+               'y': ('E_SLIDER_Galaxy_CenterY', 50), 'start_radius': ('E_SLIDER_Galaxy_Start_Radius', 1),
+               'end_radius': ('E_SLIDER_Galaxy_End_Radius', 10), 'start_width': ('E_SLIDER_Galaxy_Start_Width', 5),
+               'end_width': ('E_SLIDER_Galaxy_End_Width', 5), 'reverse': ('E_CHECKBOX_Galaxy_Reverse', 0),
+               'inward': ('E_CHECKBOX_Galaxy_Inward', 0), 'blend': ('E_CHECKBOX_Galaxy_Blend_Edges', 1)},
+    'Shimmer': {'duty': ('E_SLIDER_Shimmer_Duty_Factor', 50), 'cycles': ('E_TEXTCTRL_Shimmer_Cycles', 4.0),
+                'all_colors': ('E_CHECKBOX_Shimmer_Use_All_Colors', 0)},
+    'Garlands': {'type': ('E_SLIDER_Garlands_Type', 0), 'spacing': ('E_SLIDER_Garlands_Spacing', 10),
+                 'cycles': ('E_TEXTCTRL_Garlands_Cycles', 1.0), 'direction': ('E_CHOICE_Garlands_Direction', 'Up')},
+    'Plasma': {'style': ('E_SLIDER_Plasma_Style', 1), 'density': ('E_SLIDER_Plasma_Line_Density', 1),
+               'speed': ('E_SLIDER_Plasma_Speed', 10), '_colors': ('E_CHOICE_Plasma_Color', 'Normal')},
+    'Fire': {'height': ('E_SLIDER_Fire_Height', 50), 'hue_shift': ('E_SLIDER_Fire_HueShift', 0),
+             'location': ('E_CHOICE_Fire_Location', 'Bottom'), 'grow': ('E_CHECKBOX_Fire_GrowWithMusic', 0)},
+    'Snowflakes': {'count': ('E_SLIDER_Snowflakes_Count', 5), 'type': ('E_SLIDER_Snowflakes_Type', 1),
+                   'speed': ('E_SLIDER_Snowflakes_Speed', 10), 'falling': ('E_CHOICE_Falling', 'Driving')},
+    'Fireworks': {'explosions': ('E_SLIDER_Fireworks_Explosions', 16), 'count': ('E_SLIDER_Fireworks_Count', 50),
+                  'velocity': ('E_SLIDER_Fireworks_Velocity', 2), 'fade': ('E_SLIDER_Fireworks_Fade', 50),
+                  'gravity': ('E_CHECKBOX_Fireworks_Gravity', 1), 'hold_colour': ('E_CHECKBOX_Fireworks_HoldColour', 1)},
+    'Strobe': {'count': ('E_SLIDER_Number_Strobes', 3), 'duration': ('E_SLIDER_Strobe_Duration', 10),
+               'type': ('E_SLIDER_Strobe_Type', 1)},
+    'Lines': {'objects': ('E_SLIDER_Lines_Objects', 2), 'segments': ('E_SLIDER_Lines_Segments', 3),
+              'thickness': ('E_SLIDER_Lines_Thickness', 1), 'speed': ('E_SLIDER_Lines_Speed', 10),
+              'trails': ('E_SLIDER_Lines_Trails', 0), 'fade_trails': ('E_CHECKBOX_Lines_FadeTrails', 1)},
+    'Off': {},
+}
+MOVING = {'Bars', 'Marquee', 'Single Strand', 'Curtain', 'Wave', 'Pinwheel', 'Fan', 'Spirals', 'Shockwave', 'Ripple',
+          'Butterfly', 'Twinkle', 'Color Wash', 'Fill', 'Meteors', 'Galaxy', 'Shimmer', 'Garlands', 'Plasma', 'Fire',
+          'Snowflakes', 'Fireworks', 'Lines'}
+EDGE_ONLY_ON_GROUPS = {'Marquee', 'Single Strand', 'Fill', 'Curtain', 'Meteors'}   # see xlights-traps.md
+BLENDING = {'Color Wash', 'Butterfly', 'Wave', 'Shockwave', 'Fan', 'Curtain', 'Galaxy', 'Plasma', 'Ripple'}
+
+# ---------------------------------------------------------------- small helpers
+
+
+def xlights_running():
+    """True if xLights is running on this computer, False if not, None if it can't tell."""
+    try:
+        if sys.platform.startswith('win'):
+            r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq xLights.exe', '/NH'], capture_output=True, text=True)
+            return 'xlights.exe' in r.stdout.lower()
+        r = subprocess.run(['pgrep', '-x', 'xLights'], capture_output=True, text=True)
+        return r.returncode == 0
+    except (OSError, ValueError):
+        return None
+
+
+def to_xlights(key, v):
+    """A friendly plan value -> the value xLights stores under that key."""
+    if key == 'E_SLIDER_Number_Waves':          # waves across the prop -> slider units, 900 per wave
+        return max(180, min(3600, round(float(v) * 900)))
+    if key == 'E_CHOICE_Fade_Type' and str(v).strip().lower() in ('0', '1', 'true', 'false'):
+        return 'From Head' if str(v).strip().lower() in ('1', 'true') else 'None'
+    return v
+
+
+def die(msg):
+    sys.exit(f'error: {msg}')
+
+
+def fmt(v):
+    if isinstance(v, bool):
+        return '1' if v else '0'
+    if isinstance(v, float):
+        return f'{v:.2f}'.rstrip('0').rstrip('.') if v != int(v) else f'{v:.1f}'
+    return str(v)
+
+
+def read_marks(path):
+    """Audacity labels (start<TAB>end<TAB>label) or one time per line -> [(start, end, label)]."""
+    out = []
+    for line in Path(path).read_text().splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        parts = line.strip().split('\t', 2) if '\t' in line else line.strip().split(',', 2)
+        try:
+            s = float(parts[0])
+        except ValueError:
+            continue           # header
+        if len(parts) >= 3:                     # Audacity: start, end, label
+            e = float(parts[1]) if re.fullmatch(r'-?[\d.]+', parts[1].strip()) else s
+            lab = parts[2].strip()
+        else:                                   # "time" or "time<TAB>label"
+            e, lab = s, (parts[1].strip() if len(parts) > 1 else '')
+        out.append((s, max(s, e), lab))
+    return sorted(out)
+
+
+def read_envelope(path):
+    rows = [r for r in csv.reader(open(path)) if r and re.fullmatch(r'-?[\d.]+', r[0])]
+    return [float(r[0]) for r in rows], [float(r[1]) for r in rows]
+
+
+def media_duration(path):
+    try:
+        out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(path)],
+                             capture_output=True, text=True, timeout=30).stdout.strip()
+        return float(out)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+# ---------------------------------------------------------------- dump
+
+
+def settings_map(text):
+    out = {}
+    for kv in re.split(r',(?=[A-Z]_[A-Z]+_|[A-Za-z_]+=)', text or ''):
+        if '=' in kv:
+            k, v = kv.split('=', 1)
+            out[k] = v
+    return out
+
+
+def palette_colors(text):
+    m = settings_map(text)
+    return [m[f'C_BUTTON_Palette{i}'] for i in range(1, 9)
+            if m.get(f'C_CHECKBOX_Palette{i}') == '1' and f'C_BUTTON_Palette{i}' in m]
+
+
+def dump(a):
+    root = ET.parse(a.xsq).getroot()
+    db = [e.text or '' for e in root.find('EffectDB')]
+    pal = [e.text or '' for e in root.find('ColorPalettes')]
+    grid = [s for s, _, _ in read_marks(a.grid)] if a.grid else None
+    rows, timing = [], []
+    for el in root.find('ElementEffects'):
+        name, kind = el.get('name'), el.get('type')
+        if kind == 'timing':
+            n = sum(len(L) for L in el.findall('EffectLayer'))
+            timing.append((name, len(el.findall('EffectLayer')), n))
+            continue
+        if a.element and not re.search(a.element, name, re.I):
+            continue
+        for li, layer in enumerate(el.findall('EffectLayer')):
+            for e in layer.findall('Effect'):
+                s, t = int(e.get('startTime')) / 1000, int(e.get('endTime')) / 1000
+                if (a.start is not None and t <= a.start) or (a.end is not None and s >= a.end):
+                    continue
+                ref, pi = e.get('ref'), e.get('palette')
+                rows.append({'element': name, 'layer': li, 'start': s, 'end': t, 'effect': e.get('name'),
+                             'colors': ' '.join(palette_colors(pal[int(pi)])) if pi and int(pi) < len(pal) else '',
+                             'settings': db[int(ref)] if ref and int(ref) < len(db) else '',
+                             'palette': pal[int(pi)] if pi and int(pi) < len(pal) else ''})
+    head = root.find('head')
+    print(f"{Path(a.xsq).name}: {head.findtext('sequenceDuration')} s at {head.findtext('sequenceTiming')}, "
+          f"media {Path(head.findtext('mediaFile') or '').name}")
+    print(f"timing tracks: {', '.join(f'{n} ({c} marks)' for n, _, c in timing) or 'none'}")
+    print(f'{len(rows)} effects in the window\n')
+    by_el = defaultdict(list)
+    for r in rows:
+        by_el[r['element']].append(r)
+    print('per prop: effects, most used, median length, colours')
+    for name, rs in by_el.items():
+        kinds = Counter(r['effect'] for r in rs).most_common(4)
+        cols = Counter(c for r in rs for c in r['colors'].split()).most_common(4)
+        med = statistics.median(r['end'] - r['start'] for r in rs)
+        print(f"  {name[:32]:32} {len(rs):5}  {', '.join(f'{k} {v}' for k, v in kinds):48} {med:5.2f}s  "
+              f"{' '.join(c for c, _ in cols)}")
+    if grid:
+        offs = []
+        for r in rows:
+            i = bisect.bisect_left(grid, r['start'])
+            near = min((abs(r['start'] - grid[j]), r['start'] - grid[j]) for j in (i - 1, i) if 0 <= j < len(grid))
+            offs.append(near[1])
+        if offs:
+            ab = sorted(abs(o) for o in offs)
+            print(f'\nstart offset from the nearest grid mark: median {statistics.median(ab) * 1000:.0f} ms, '
+                  f'90% within {ab[int(.9 * (len(ab) - 1))] * 1000:.0f} ms (hand-placed hits: keep the pattern, snap to the grid)')
+    if a.list:
+        print('\nstart    end      layer element                          effect          colours')
+        for r in sorted(rows, key=lambda r: (r['start'], r['element'])):
+            print(f"{r['start']:8.3f} {r['end']:8.3f} {r['layer']:3}   {r['element'][:32]:32} {r['effect'][:15]:15} {r['colors']}")
+            if a.settings:
+                print(f"          {r['settings']}")
+    if a.csv:
+        with open(a.csv, 'w', newline='') as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ['element'])
+            w.writeheader()
+            w.writerows(rows)
+        print(f'\nwrote {a.csv}')
+
+
+# ---------------------------------------------------------------- plan -> effects
+
+
+class Plan:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.base_dir = self.path.parent
+        self.p = json.loads(self.path.read_text())
+        p = self.p
+        self.show = self.rel(p.get('show_folder') or '.')
+        self.layout = xlights_layout.load(self.show)
+        self.models, self.groups = self.layout['models'], self.layout['groups']
+        self.notes, self.errors = [], []
+        self.base = self.rel(p['base']) if p.get('base') else None
+        self.out = self.rel(p['out']) if p.get('out') else None
+        self.frame_ms = int(p.get('frame_ms', 25))
+        self.duration = p.get('duration')
+        if self.base:
+            head = ET.parse(self.base).getroot().find('head')
+            self.frame_ms = int(re.match(r'\d+', head.findtext('sequenceTiming') or '25').group())
+            self.duration = self.duration or float(head.findtext('sequenceDuration') or 0)
+        if not self.duration and p.get('media'):
+            self.duration = media_duration(self.rel(p['media']))
+        if not self.duration:
+            die('set "duration" (seconds) in the plan, or "media" with ffprobe installed, or a "base" sequence')
+        self.palettes = {k: v for k, v in (p.get('palettes') or {}).items()}
+        self.allowed = {c.upper() for c in p.get('allowed_colors', [])}
+        # the owner's preferences (preferences.py, references/owner-interview.md)
+        self.prefs = json.loads(self.rel(p['preferences']).read_text()) if p.get('preferences') else {}
+        if not self.allowed and self.prefs.get('palette'):
+            self.allowed = {c.upper() for c in self.prefs['palette']}
+        self.never_colors = {c.upper() for c in self.prefs.get('never_colors', [])}
+        self.not_installed = set(self.prefs.get('not_installed', []))
+        self.env = read_envelope(self.rel(p['envelope'])) if p.get('envelope') else None
+        self.placed = []        # (element, start_ms, end_ms, effect, settings, palette, priority, origin)
+
+    def rel(self, x):
+        q = Path(x).expanduser()
+        return q if q.is_absolute() else (self.base_dir / q)
+
+    def ms(self, t):
+        f = round(float(t) * 1000 / self.frame_ms)
+        return max(0, min(round(self.duration * 1000 / self.frame_ms), f)) * self.frame_ms
+
+    # targets ------------------------------------------------------------
+    def known(self, name, where):
+        if name in self.models or name in self.groups or (('/' in name) and name.split('/')[0] in self.models):
+            return True
+        close = difflib.get_close_matches(name, list(self.models) + list(self.groups), n=3)
+        self.errors.append(f'{where}: "{name}" is not a model or group in this layout'
+                           + (f' (did you mean {", ".join(close)}?)' if close else ''))
+        return False
+
+    def is_sub(self, name):
+        """A "Model/Submodel" target (submodels live inside their parent model's row)."""
+        return name not in self.models and name not in self.groups and '/' in name \
+            and name.split('/', 1)[0] in self.models
+
+    def x_of(self, name):
+        return self.models[name.split('/', 1)[0] if self.is_sub(name) else name]['x']
+
+    def members(self, group, order):
+        g = self.groups[group]
+        # whole models and submodels ("Wing Left/Tip"); a submodel sits where its parent model sits
+        names = [n for n in g['models'] if n in self.models or self.is_sub(n)]
+        if order == 'right_to_left':
+            return sorted(names, key=lambda n: -self.x_of(n))
+        if order == 'left_to_right':
+            return sorted(names, key=self.x_of)
+        if order == 'outside_in' or order == 'inside_out':
+            xs = sorted(names, key=self.x_of)
+            mid = (len(xs) - 1) / 2
+            r = sorted(xs, key=lambda n: abs(xs.index(n) - mid), reverse=(order == 'outside_in'))
+            return r
+        return names
+
+    # colours ------------------------------------------------------------
+    def colors(self, c, where):
+        if c is None:
+            c = ['#FFFFFF']
+        if isinstance(c, str):
+            c = self.palettes.get(c, [c])
+        c = [x.upper() for x in c]
+        for x in c:
+            if not re.fullmatch(r'#[0-9A-F]{6}', x):
+                self.errors.append(f'{where}: colour "{x}" is not #RRGGBB')
+        if self.never_colors and set(c) & self.never_colors:
+            self.notes.append(f'OWNER {where}: colours {sorted(set(c) & self.never_colors)} are on the owner\'s never list')
+        if self.allowed:
+            bad = [x for x in c if x not in self.allowed]
+            if bad:
+                self.notes.append(f'{where}: colours {bad} are outside the plan\'s allowed_colors')
+        return c[:8]
+
+    def env_for(self, spec):
+        """The envelope an effect follows: its own "envelope" (e.g. analysis/bass.csv) or the plan's."""
+        path = spec.get('envelope')
+        if not path:
+            return self.env
+        cache = self.__dict__.setdefault('_envs', {})
+        if path not in cache:
+            cache[path] = read_envelope(self.rel(path))
+        return cache[path]
+
+    def palette_text(self, colors, bright, drive, a_ms, b_ms, env=None):
+        parts = [f'C_BUTTON_Palette{i}={c},C_CHECKBOX_Palette{i}=1' for i, c in enumerate(colors, 1)]
+        env = env or self.env
+        if drive and not env:
+            self.notes.append('"follow_music" needs "envelope" (analysis/envelope.csv) in the plan; brightness left flat')
+        if drive and env:
+            ts, lv = env
+            floor = float(drive) if not isinstance(drive, bool) else 0.45
+            steps = max(2, min(200, (b_ms - a_ms) // self.frame_ms))
+            pts = []
+            for k in range(steps + 1):
+                t = (a_ms + (b_ms - a_ms) * k / steps) / 1000
+                i = min(len(ts) - 1, bisect.bisect_left(ts, t))
+                v = floor + (1 - floor) * lv[i]
+                pts.append(f'{k / steps:.3f}:{bright * v / 400:.4f}')
+            parts.append('C_SLIDER_Brightness=100,C_VALUECURVE_Brightness=Active=TRUE|Id=ID_VALUECURVE_Brightness|'
+                         f'Type=Custom|Min=0|Max=400|RV=TRUE|Values={";".join(pts)}|')
+        elif bright != 100:
+            parts.append(f'C_SLIDER_Brightness={int(bright)}')
+        return ','.join(parts)
+
+    # settings -----------------------------------------------------------
+    def settings_text(self, spec, where):
+        kind = spec['effect']
+        if spec.get('settings'):
+            base = settings_map(spec['settings'])
+        else:
+            if kind not in PRESETS:
+                self.errors.append(f'{where}: no preset for "{kind}"; copy its settings from a sequence with '
+                                   f'"xsq_tool.py dump --list --settings" and pass them as "settings"')
+                return ''
+            base = {k: fmt(to_xlights(k, d)) for k, d in PRESETS[kind].values()}
+        for k, v in (spec.get('params') or {}).items():
+            if re.match(r'[ETB]_', k):
+                base[k] = fmt(v)                     # a raw xLights key: written exactly as given
+            elif kind in PRESETS and k in PRESETS[kind]:
+                base[PRESETS[kind][k][0]] = fmt(to_xlights(PRESETS[kind][k][0], v))
+            else:
+                self.errors.append(f'{where}: unknown parameter "{k}" for {kind} '
+                                   f'(known: {", ".join(x for x in PRESETS.get(kind, {}) if not x.startswith("_"))})')
+        if spec.get('fade_in'):
+            base['T_TEXTCTRL_Fadein'] = f"{float(spec['fade_in']):.2f}"
+        if spec.get('fade_out'):
+            base['T_TEXTCTRL_Fadeout'] = f"{float(spec['fade_out']):.2f}"
+        if spec.get('buffer'):
+            base['B_CHOICE_BufferStyle'] = spec['buffer']
+        return ','.join(f'{k}={v}' for k, v in base.items())
+
+    # one plan entry -> placed effects ----------------------------------
+    def expand(self, i, spec):
+        where = f'effect {i + 1} ({spec.get("effect", "?")})'
+        kind = spec.get('effect')
+        if not kind:
+            self.errors.append(f'{where}: no "effect"')
+            return
+        tgt = spec.get('target') or spec.get('targets')
+        cycle = spec.get('cycle_targets')
+        if spec.get('target_by_label'):
+            tgt = tgt or [x for v in spec['target_by_label'].values() for x in ([v] if isinstance(v, str) else v)]
+        if not tgt and not cycle:
+            self.errors.append(f'{where}: no "target"')
+            return
+        tgts = [tgt] if isinstance(tgt, str) else list(tgt or [])
+        for t in tgts + [x for c in (cycle or []) for x in ([c] if isinstance(c, str) else c)]:
+            self.known(t, where)
+        # times: one span, or one hit per mark
+        spans = []
+        if 'at' in spec:
+            marks = read_marks(self.rel(spec['at'])) if isinstance(spec['at'], str) else \
+                [(float(x), float(x), '') for x in spec['at']]
+            if spec.get('match'):
+                rx = re.compile(spec['match'], re.I)
+                marks = [m for m in marks if rx.search(m[2])]
+            lo, hi = float(spec.get('from', 0)), float(spec.get('to', self.duration))
+            marks = [m for m in marks if lo <= m[0] < hi][::int(spec.get('every', 1))]
+            ln = spec.get('length', 0.25)
+            for k, (s, e, lab) in enumerate(marks):
+                if ln == 'label':
+                    end = e if e > s else s + 0.25
+                elif ln == 'next':
+                    end = marks[k + 1][0] if k + 1 < len(marks) else min(hi, s + 1)
+                else:
+                    end = s + float(ln)
+                spans.append((s + float(spec.get('offset', 0)), end, k, lab))
+            if not spans:
+                self.notes.append(f'{where}: no marks matched')
+        else:
+            if 'start' not in spec or 'end' not in spec:
+                self.errors.append(f'{where}: needs "start" and "end", or "at"')
+                return
+            spans.append((float(spec['start']), float(spec['end']), 0, ''))
+        by_label = spec.get('target_by_label')      # e.g. notes.txt "A4" -> the prop tuned to A
+        for s, e, k, lab in spans:
+            if by_label:
+                key = re.sub(r'-?\d+$', '', (lab or '').split()[0] if lab else '')
+                if key not in by_label:
+                    continue
+                here = by_label[key]
+                here = [here] if isinstance(here, str) else list(here)
+                colors = spec.get('cycle_colors')
+                self.place(where, kind, spec, here, s, e, colors[k % len(colors)] if colors else spec.get('colors'))
+                continue
+            here = cycle[k % len(cycle)] if cycle else tgts
+            here = [here] if isinstance(here, str) else list(here)
+            colors = spec.get('cycle_colors')
+            colors = colors[k % len(colors)] if colors else spec.get('colors')
+            sized = spec
+            if spec.get('size_from_label'):
+                # e.g. wubs.txt labels "wub 0.83": scale params by that number, so bigger swells grow bigger
+                num = re.findall(r'[-+]?\d*\.?\d+', lab or '')
+                z = max(0.0, min(1.0, float(num[-1]))) if num else 1.0
+                sized = dict(spec, params=dict(spec.get('params') or {}))
+                for key, (lo, hi) in spec['size_from_label'].items():
+                    v = lo + (hi - lo) * z
+                    if key == 'brightness':
+                        sized['brightness'] = v
+                    else:
+                        sized['params'][key] = round(v) if isinstance(lo, int) and isinstance(hi, int) else round(v, 2)
+            self.place(where, kind, sized, here, s, e, colors)
+
+    def place(self, where, kind, spec, targets, s, e, colors):
+        colors = self.colors(colors, where)
+        each = spec.get('each', 'auto')
+        order = spec.get('order', 'left_to_right')
+        stagger = float(spec.get('stagger', 0))
+        flat = []
+        for t in targets:
+            if t not in self.models and t not in self.groups and '/' not in t:
+                continue
+            if t in self.groups:
+                expand = each is True or (each == 'auto' and (kind in EDGE_ONLY_ON_GROUPS or stagger)
+                                          and not spec.get('buffer'))
+                if each == 'auto' and expand:
+                    self.notes.append(f'{where}: {kind} on group "{t}" drawn per prop (a group canvas would light '
+                                      f'only its outer edge); set "each": false to keep it on the group')
+                if each is False and kind in EDGE_ONLY_ON_GROUPS and not spec.get('buffer'):
+                    self.notes.append(f'TRAP {where}: {kind} on group "{t}" lights only the edge of the group canvas; '
+                                      f'use "each": true or "buffer": "Per Model Default"')
+                dmx = [m for m in self.groups[t]['models'] if self.models.get(m, {}).get('dmx')]
+                if dmx and expand:
+                    self.notes.append(f'{where}: left out DMX fixture(s) {", ".join(dmx)} of group "{t}" (pixel '
+                                      f'effects would drive their pan, tilt and colour channels)')
+                elif dmx:
+                    self.notes.append(f'TRAP {where}: group "{t}" includes DMX fixture(s) {", ".join(dmx)}: a pixel '
+                                      f'effect on the group drives their pan, tilt and colour channels. Ask the owner to '
+                                      f'take them out of the group in xLights, or use "each": true')
+                flat += [m for m in self.members(t, order) if m not in dmx] if expand else [t]
+            else:
+                if self.models.get(t, {}).get('dmx'):
+                    self.notes.append(f'TRAP {where}: "{t}" is a DMX fixture; this skill does not sequence DMX yet '
+                                      f'(its channels are pan, tilt, colour and dimmer). Only place what the owner gave you')
+                flat.append(t)
+        flat = list(dict.fromkeys(flat))
+        self.pref_checks(where, kind, targets, flat)
+        flat = [n for n in flat if n not in self.not_installed or n in targets]   # group members not up this year
+        if not flat:
+            return
+        settings = self.settings_text(spec, where)
+        prio = int(spec.get('priority', 0))
+        for j, name in enumerate(flat):
+            a = s + stagger * j
+            b = e + (stagger * j if spec.get('stagger_end', False) else 0)   # by default all end on the bar line
+            a_ms, b_ms = self.ms(a), self.ms(b)
+            if b_ms <= a_ms:
+                continue
+            pal = self.palette_text(colors, float(spec.get('brightness', 100)), spec.get('follow_music', False), a_ms, b_ms,
+                                    env=self.env_for(spec))
+            self.placed.append((name, a_ms, b_ms, kind, settings, pal, prio, where))
+            self.trap_checks(where, kind, name, spec, colors, a_ms, b_ms)
+
+    def pref_checks(self, where, kind, targets, flat):
+        props = self.prefs.get('props', {})
+        names = list(dict.fromkeys(list(targets) + flat))
+        for n in names:
+            if n in self.not_installed and n in targets:
+                self.notes.append(f'OWNER {where}: "{n}" is marked not installed; do not sequence it')
+            elif n in self.not_installed:
+                self.notes.append(f'{where}: "{n}" is marked not installed; left out of the group')
+        if not props:
+            return
+        seen = set()
+        for n in names:
+            chain = [n] + [g for g, e in props.items() if e.get('kind') == 'group' and n in e.get('members', [])]
+            for src in chain:
+                e = props.get(src) or {}
+                if kind.lower() in [x.lower() for x in e.get('never', [])] and (src, 'never') not in seen:
+                    seen.add((src, 'never'))
+                    self.notes.append(f'OWNER {where}: the owner never wants {kind} on "{src}"'
+                                      + (f' (applies to "{n}")' if src != n else ''))
+                if kind.lower() in [x.lower() for x in e.get('avoid', [])] and (src, 'avoid') not in seen:
+                    seen.add((src, 'avoid'))
+                    self.notes.append(f'owner prefers to avoid {kind} on "{src}" ({where}); use it only with a reason')
+
+    def trap_checks(self, where, kind, name, spec, colors, a_ms, b_ms):
+        m = self.models.get(name)
+        params = spec.get('params') or {}
+        if m and m.get('one_row') and kind == 'Fill' and str(params.get('direction', 'Up')).lower() in ('up', 'down'):
+            self.notes.append(f'TRAP {where}: Fill {params.get("direction", "Up")} on one-row prop "{name}" renders '
+                              f'nothing; use Left/Right, or a Single Strand')
+        if kind == 'Bars' and m and m.get('one_row') and str(params.get('direction', 'up')).lower() in ('up', 'down'):
+            self.notes.append(f'TRAP {where}: Bars {params.get("direction", "up")} on one-row prop "{name}" '
+                              f'shows as one blink; use left/right')
+        floor = self.prefs.get('min_moving_pixels')
+        if floor and m and m.get('nodes'):
+            px = None
+            if kind == 'Single Strand':
+                pct = float(params.get('size', params.get('color_mix', settings_map(spec.get('settings', '')).get('E_SLIDER_Color_Mix1', 10))))
+                px = m['nodes'] * pct / 100 / max(1, int(params.get('chases', 1)))
+            elif kind == 'Marquee':
+                px = float(params.get('band', settings_map(spec.get('settings', '')).get('E_SLIDER_Marquee_Band_Size', 3)))
+            if px is not None and px < float(floor):
+                self.notes.append(f'OWNER {where}: {kind} on "{name}" moves about {px:.0f} pixels; the owner wants '
+                                  f'no movement smaller than {floor} pixels (raise the chase size or band)')
+        if m and m['role'] == 'window_or_door' and kind in ('Meteors', 'Curtain'):
+            self.notes.append(f'TRAP {where}: {kind} inside window/door outline "{name}" reads thin or almost '
+                              f'nothing on an outline; Single Strand, Marquee or Bars move inside the frame better')
+        if kind in BLENDING and '#FFFFFF' in colors and any(c[1:3] > 'C0' and c[3:5] < '40' and c[5:7] < '60'
+                                                            for c in colors if c != '#FFFFFF'):
+            self.notes.append(f'{where}: {kind} blends white into red on "{name}" -> pink on the house; '
+                              f'pick colours that do not blend off-palette')
+        if kind in MOVING and (b_ms - a_ms) < 500 and not spec.get('hit') and 'at' not in spec:
+            self.notes.append(f'{where}: moving {kind} on "{name}" lasts {(b_ms - a_ms) / 1000:.2f} s; moving looks '
+                              f'need about a bar to read')
+
+    def run(self):
+        for i, spec in enumerate(self.p.get('effects', [])):
+            self.expand(i, spec)
+        for tr in self.p.get('timing', []):
+            if not self.rel(tr['file']).exists():
+                self.errors.append(f'timing track "{tr.get("name")}": {tr["file"]} not found')
+
+
+# ---------------------------------------------------------------- write
+
+
+SKELETON = '''<?xml version="1.0" encoding="UTF-8"?>
+<xsequence BaseChannel="0" ChanCtrlBasic="0" ChanCtrlColor="0" FixedPointTiming="1" ModelBlending="true">
+  <head><version>2024.01</version><author/><author-email/><author-website/><song/><artist/><album/><MusicURL/>
+  <comment/><sequenceTiming>25 ms</sequenceTiming><sequenceType>Media</sequenceType><mediaFile/>
+  <sequenceDuration>0</sequenceDuration><imageDir/></head>
+  <ColorPalettes/><EffectDB/><DataLayers/><DisplayElements/><ElementEffects/><TimingTags/>
+</xsequence>'''
+
+
+def layer_assign(new, existing_layers):
+    """new: [(a, b, prio, payload)]. Returns {layer offset: [...]} for new layers: higher priority on top,
+    never overlapping inside a layer. Existing layers are never touched."""
+    bands = defaultdict(list)
+    for item in new:
+        bands[item[2]].append(item)
+    out = []
+    for prio in sorted(bands, reverse=True):
+        lanes = []
+        for item in sorted(bands[prio], key=lambda x: (x[0], x[1])):
+            for lane in lanes:
+                if lane[-1][1] <= item[0]:
+                    lane.append(item)
+                    break
+            else:
+                lanes.append([item])
+        out += [(prio, lane) for lane in lanes]
+    return out
+
+
+def build(plan_path, check_only=False, force=False):
+    P = Plan(plan_path)
+    P.run()
+    P.notes, P.errors = list(dict.fromkeys(P.notes)), list(dict.fromkeys(P.errors))
+    for n in P.notes:
+        print('note:', n)
+    if P.errors:
+        for e in P.errors:
+            print('ERROR:', e)
+        sys.exit(1)
+    print(f'{len(P.placed)} effects on {len({x[0] for x in P.placed})} rows; '
+          f'{sum(n.startswith("TRAP") for n in P.notes)} traps flagged'
+          + (f'; {sum(n.startswith("OWNER") for n in P.notes)} against the owner\'s preferences' if P.prefs else ''))
+    if check_only:
+        return
+    if not P.out:
+        die('set "out" in the plan')
+    if P.out.exists() and not force:
+        die(f'{P.out} exists. Pick a new versioned name; never overwrite a sequence (use --force only for your own scratch files)')
+    if P.base and P.base.resolve() == P.out.resolve():
+        die('"out" must differ from "base": the base is the owner\'s save')
+    if P.out.exists() and xlights_running():
+        die(f'xLights is open, and {P.out.name} already exists. xLights rewrites the whole sequence when it saves, so '
+            f'overwriting a file it may have open loses work. Write a new versioned name, or close xLights first.')
+    if P.base:
+        auto = P.base.with_suffix('.xbkp')
+        if auto.exists() and auto.stat().st_mtime > P.base.stat().st_mtime:
+            die(f'{auto.name} (xLights\' autosave) is newer than {P.base.name}: the owner has unsaved changes in '
+                f'xLights. Ask them to save (File > Save), then build again from the saved file.')
+
+    tree = ET.parse(P.base) if P.base else ET.ElementTree(ET.fromstring(SKELETON))
+    root = tree.getroot()
+    head = root.find('head')
+    for key, val in (('sequenceTiming', f'{P.frame_ms} ms'), ('sequenceDuration', f'{P.duration:.3f}'.rstrip('0').rstrip('.')),
+                     ('mediaFile', str(P.rel(P.p['media']).resolve()) if P.p.get('media') else None),
+                     ('sequenceType', 'Animation' if not P.base and not P.p.get('media') else None),
+                     ('song', P.p.get('song')), ('artist', P.p.get('artist')), ('comment', P.p.get('comment'))):
+        if val is None or (P.base and key in ('sequenceTiming',)):
+            continue
+        node = head.find(key)
+        if node is None:
+            node = ET.SubElement(head, key)
+        node.text = val
+    db, pals = root.find('EffectDB'), root.find('ColorPalettes')
+    display, effects = root.find('DisplayElements'), root.find('ElementEffects')
+    db_index = {e.text: i for i, e in enumerate(db)}
+    pal_index = {e.text: i for i, e in enumerate(pals)}
+
+    def ref(text):
+        if text not in db_index:
+            ET.SubElement(db, 'Effect').text = text
+            db_index[text] = len(db) - 1
+        return str(db_index[text])
+
+    def pref(text):
+        if text not in pal_index:
+            ET.SubElement(pals, 'ColorPalette').text = text
+            pal_index[text] = len(pals) - 1
+        return str(pal_index[text])
+
+    rows = {el.get('name'): el for el in effects if el.get('type') == 'model'}
+    shown = {el.get('name') for el in display}
+
+    # timing tracks first (top of the grid)
+    for tr in P.p.get('timing', []):
+        name = tr['name']
+        if any(el.get('name') == name and el.get('type') == 'timing' for el in effects):
+            P.notes.append(f'timing track "{name}" already in the base; left as is')
+            continue
+        marks = read_marks(P.rel(tr['file']))
+        el = ET.Element('Element', type='timing', name=name)
+        layer = ET.SubElement(el, 'EffectLayer')
+        cursor = 0
+        for k, (s, e, lab) in enumerate(marks):
+            a = max(cursor, P.ms(s))
+            b = P.ms(e) if e > s else (P.ms(marks[k + 1][0]) if k + 1 < len(marks) else a + P.frame_ms)
+            b = max(b, a + P.frame_ms)
+            ET.SubElement(layer, 'Effect', label=lab or str(k + 1), startTime=str(a), endTime=str(b))
+            cursor = b
+        effects.insert(0, el)
+        display.insert(0, ET.Element('Element', collapsed='false', type='timing', name=name, visible='true',
+                                     views='Master View', active='false'))
+
+    # model and group rows: groups before models, so per-prop effects draw over group looks
+    by_row = defaultdict(list)
+    for name, a, b, kind, st, pal, prio, origin in P.placed:
+        by_row[name].append((a, b, prio, (kind, st, pal)))
+    order = sorted(by_row, key=lambda n: (0 if n in P.groups else 1, P.x_of(n) if n not in P.groups else 0))
+    first_model_row = next((i for i, el in enumerate(effects) if el.get('type') == 'model' and el.get('name') in P.models),
+                           len(effects))
+    first_model_disp = next((i for i, el in enumerate(display) if el.get('type') == 'model' and el.get('name') in P.models),
+                            len(display))
+    eid = 1 + max([int(e.get('id', 0)) for e in root.iter('Effect') if (e.get('id') or '').isdigit()] or [0])
+    for name in order:
+        is_group = name in P.groups
+        # a submodel's effects live inside its parent model's row, in a SubModelEffectLayer named after it
+        row_name, sub = (name.split('/', 1) if P.is_sub(name) else (name, None))
+        if row_name not in rows:
+            el = ET.Element('Element', type='model', name=row_name)
+            if is_group:
+                effects.insert(first_model_row, el)
+                first_model_row += 1
+            else:
+                effects.append(el)
+            rows[row_name] = el
+        if row_name not in shown:
+            d = ET.Element('Element', collapsed='false', type='model', name=row_name, visible='true')
+            if is_group:
+                display.insert(first_model_disp, d)
+                first_model_disp += 1
+            else:
+                display.append(d)
+            shown.add(row_name)
+        el = rows[row_name]
+        if sub is not None:
+            if not el.findall('EffectLayer'):
+                ET.SubElement(el, 'EffectLayer')      # xLights expects the parent's own (here empty) layer
+            existing = [x for x in el.findall('SubModelEffectLayer') if x.get('name') == sub]
+            lanes = layer_assign(by_row[name], existing)
+            top = [lane for prio, lane in lanes if prio > 0]
+            rest = [lane for prio, lane in lanes if prio <= 0]
+            for x in existing:                        # high-priority lanes go above the owner's layers
+                x.set('layer', str(int(x.get('layer', 0)) + len(top)))
+            nxt = 1 + max([int(x.get('layer', 0)) for x in existing] or [len(top) - 1])
+            numbered = [(k, lane) for k, lane in enumerate(top)] + \
+                       [(nxt + k, lane) for k, lane in enumerate(rest)]
+            for layer_no, lane in numbered:
+                L = ET.SubElement(el, 'SubModelEffectLayer', layer=str(layer_no), name=sub)
+                for a, b, _p, (kind, st, pal) in lane:
+                    ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b),
+                                  palette=pref(pal))
+                    eid += 1
+            continue
+        existing = el.findall('EffectLayer')
+        lanes = layer_assign(by_row[name], existing)
+        top = [lane for prio, lane in lanes if prio > 0]
+        rest = [lane for prio, lane in lanes if prio <= 0]
+        # new high-priority lanes go above everything already there; the rest below the owner's layers
+        insert_at = list(el).index(existing[0]) if existing else 0
+        for lane in top:
+            L = ET.Element('EffectLayer')
+            el.insert(insert_at, L)
+            insert_at += 1
+            for a, b, _p, (kind, st, pal) in lane:
+                ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b), palette=pref(pal))
+                eid += 1
+        for lane in rest:
+            L = ET.SubElement(el, 'EffectLayer')
+            for a, b, _p, (kind, st, pal) in lane:
+                ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b), palette=pref(pal))
+                eid += 1
+    if hasattr(ET, 'indent'):
+        ET.indent(tree, space='  ')
+    P.out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = P.out.with_name(P.out.stem + '.unverified.xsq')
+    tree.write(tmp, encoding='UTF-8', xml_declaration=True)
+    verify(tmp, P.base)          # exits, leaving only the .unverified file, if anything is wrong
+    if P.out.exists():           # only with --force: keep the old file first
+        bak = P.out.with_name(P.out.name + '.bak-' + __import__('time').strftime('%Y%m%d-%H%M%S'))
+        shutil.copy2(P.out, bak)
+        print(f'backed up the old file to {bak.name}')
+    shutil.move(str(tmp), str(P.out))
+    print(f'wrote {P.out}')
+    if xlights_running():
+        print('xLights is open: open this NEW file there (File > Open). Do not let anyone edit a file xLights has '
+              'open from outside xLights: it rewrites the whole sequence when it saves.')
+    print('Next: open it in xLights and render (or headless: xLights --headless --show <folder> --media <dir> '
+          '--outputdir <folder> <seq.xsq>), then run fseq_check.py on the .fseq and watch it with the audio.')
+
+
+def verify(out, base):
+    """Re-read the written file: refs valid, no overlaps inside a layer, base effects untouched."""
+    root = ET.parse(out).getroot()
+    problems = [p for p in layer_problems(root) if not base or p not in set(layer_problems(ET.parse(base).getroot()))]
+    if base:
+        def sig(r):
+            db = [e.text for e in r.find('EffectDB')]
+            pal = [e.text for e in r.find('ColorPalettes')]
+            out = Counter()
+            for el in r.find('ElementEffects'):
+                for e in el.iter('Effect'):
+                    out[(el.get('name'), e.get('name'), e.get('label'), e.get('startTime'), e.get('endTime'),
+                         db[int(e.get('ref'))] if e.get('ref') else None,
+                         pal[int(e.get('palette'))] if e.get('palette') else None)] += 1
+            return out
+        before, after = sig(ET.parse(base).getroot()), sig(root)
+        lost = before - after
+        if lost:
+            problems.append(f'{sum(lost.values())} of the base sequence\'s effects changed or went missing')
+    if problems:
+        print('VERIFY FAILED:')
+        for p in problems[:20]:
+            print('  -', p)
+        sys.exit(2)
+    print(f'verified: settings and palettes resolve, no overlaps inside a layer'
+          + (', every effect of the base is unchanged' if base else ''))
+
+
+def layer_problems(root):
+    ndb, npal = len(root.find('EffectDB')), len(root.find('ColorPalettes'))
+    problems = []
+    for el in root.find('ElementEffects'):
+        for li, L in enumerate(el.findall('EffectLayer') + el.findall('SubModelEffectLayer')):
+            last = -1
+            for e in sorted(L.findall('Effect'), key=lambda e: int(e.get('startTime'))):
+                s, t = int(e.get('startTime')), int(e.get('endTime'))
+                # messages leave out the layer number, so a problem already in the base is recognised
+                # even after new layers are inserted above it
+                if t <= s:
+                    problems.append(f'{el.get("name")}: empty effect at {s} ms')
+                if s < last and el.get('type') != 'timing':
+                    problems.append(f'{el.get("name")}: effects overlap inside one layer at {s} ms')
+                last = max(last, t)
+                if el.get('type') == 'model' and e.get('ref') is not None and int(e.get('ref')) >= ndb:
+                    problems.append(f'{el.get("name")}: settings ref {e.get("ref")} out of range')
+                if el.get('type') == 'model' and e.get('palette') is not None and int(e.get('palette')) >= npal:
+                    problems.append(f'{el.get("name")}: palette {e.get("palette")} out of range')
+    return problems
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    d = sub.add_parser('dump', help='list the effects of a sequence')
+    d.add_argument('xsq')
+    d.add_argument('--start', type=float)
+    d.add_argument('--end', type=float)
+    d.add_argument('--element', help='regex on the row name')
+    d.add_argument('--grid', help='beats/bars label file: report how far starts sit from the grid')
+    d.add_argument('--list', action='store_true', help='print every effect')
+    d.add_argument('--settings', action='store_true', help='with --list, print each settings string too')
+    d.add_argument('--csv')
+    c = sub.add_parser('check', help='validate a plan without writing')
+    c.add_argument('plan')
+    b = sub.add_parser('build', help='write the sequence a plan describes')
+    b.add_argument('plan')
+    b.add_argument('--force', action='store_true', help='overwrite "out" (scratch files only)')
+    a = ap.parse_args()
+    if a.cmd == 'dump':
+        dump(a)
+    else:
+        build(a.plan, check_only=(a.cmd == 'check'), force=getattr(a, 'force', False))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,12 @@
+# Audio analysis and render checks (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)
+librosa>=0.10
+numpy>=1.24
+soundfile>=0.12
+zstandard>=0.21
+# Optional, large: stems and sung-word transcription
+# demucs
+# openai-whisper
+# xlights_layout.py and xsq_tool.py need only the Python 3 standard library.
+# Vamp host for vamp_analyse.py (needs the Vamp plugin pack: xLights Tools menu, or vamp-plugins.org/pack.html).
+# Install after numpy, without build isolation: pip install --no-build-isolation vamp
+# Check everything with: python3 scripts/check_setup.py --show <show folder>

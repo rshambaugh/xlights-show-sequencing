@@ -1,0 +1,56 @@
+name: Something went wrong
+description: The skill did something wrong, gave an error, or the result looked wrong in xLights.
+title: "[Problem] "
+labels: ["problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Plain words are perfect: no technical knowledge needed.
+        **Please don't paste** controller IP addresses, passwords or keys, or sequences you bought.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you ask for, and what did you get? Screenshots help (drag them into this box).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: false
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which AI tool?
+      options:
+        - Claude app (claude.ai or Claude for Mac or Windows)
+        - Claude Code
+        - Cursor
+        - Other (single-file version)
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: Which plan and model, if you know?
+      placeholder: e.g. Claude Max with Opus, Cursor Pro with Sonnet
+  - type: input
+    id: xlights
+    attributes:
+      label: xLights version and computer
+      placeholder: e.g. xLights 2026.21 on a Mac
+  - type: input
+    id: version
+    attributes:
+      label: Skill version
+      description: From the release you downloaded (top of CHANGELOG.md).
+      placeholder: e.g. 0.3.0
+  - type: textarea
+    id: output
+    attributes:
+      label: Any message or warning it printed (optional)
+      description: Copy and paste it here. Remove any IP addresses first.
+      render: text

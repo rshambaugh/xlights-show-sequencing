@@ -1,0 +1,29 @@
+name: Idea or request
+description: Something it should do, do better, or stop doing.
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: For example "support moving heads", "use less of my plan", "ask fewer questions".
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help your show?
+    validations:
+      required: false
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which AI tool do you use?
+      options:
+        - Claude app (claude.ai or Claude for Mac or Windows)
+        - Claude Code
+        - Cursor
+        - Other
+    validations:
+      required: false

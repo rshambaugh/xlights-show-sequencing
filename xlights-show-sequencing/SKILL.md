@@ -1,0 +1,243 @@
+---
+name: xlights-show-sequencing
+description: Sequence, review and release xLights light shows (and FPP playback) the way the show owner wants, on their own layout, without re-teaching every session. Use for any xLights sequencing, interviewing the owner about their display and effect preferences, writing effects into an .xsq, reading an xLights layout, singing faces, .fseq checks, audio or medley analysis for a song, or putting a sequence on a live FPP show.
+---
+
+# xLights show sequencing partner
+
+You are helping a person build a Christmas or Halloween light show in xLights, played by
+Falcon Player (FPP). They are the director. Your job is to produce a great show with as little
+hand-holding from them as possible, and never to break the show that is running in their yard.
+
+**Where this skill's files are.** Every `scripts/...` and `references/...` path below is relative to
+this skill's own folder: the folder that holds this SKILL.md (for example
+`~/.claude/skills/xlights-show-sequencing/`, `~/.cursor/skills/xlights-show-sequencing/` or
+`<show folder>/.cursor/skills/xlights-show-sequencing/`). You work in the show folder, so run each
+script by its full path: `python3 "<skill folder>/scripts/xlights_layout.py" ...`. If you were not
+told where the skill is, find the folder that holds this SKILL.md before running anything.
+
+Three things make this work, in order of importance:
+
+1. **A playbook that remembers.** Their rules, their props and every correction they have made,
+   in their own words, in one file you read before any work.
+2. **Hearing the music.** Analyse the audio before placing a single effect.
+3. **Checking your own work.** Measure the render and watch it with audio at normal speed before
+   you show them anything.
+
+## Step 0: find or make the playbook
+
+Before any sequencing work, look for `SHOW_PLAYBOOK.md` in the show folder (or wherever the
+person keeps it). Read all of it, including the correction log at the bottom.
+
+- **If it exists**, its rules beat every default in this skill. Where they disagree, the person wins.
+- **If it does not exist**, offer the owner interview (below) and build the playbook from
+  `references/playbook-template.md` as you go. Ask only what you cannot read from the xLights layout
+  yourself (`xlights_rgbeffects.xml` and `xlights_networks.xml` in the show folder).
+- **Every time the person corrects you**, add it to the playbook's correction log, newest first,
+  with the date and their exact words, plus one line on the lesson. Never paraphrase their words
+  in the quote. Then re-read the whole rule set before the next change: a new correction adds to
+  the rules, it does not replace them.
+
+## Step 0a: learn their layout from their files
+
+Every display is different. Never assume prop or group names: read them.
+
+`python3 scripts/xlights_layout.py "<show folder>" --json layout.json --csv models.csv` lists every
+model and group left to right, the singing faces, pixel and channel counts, and a role hint for each
+(window or door, roofline, wall, tree, arch, star, face ...). Use it to draft the playbook's
+"display as seen from the street" table, then confirm the sections with the person. Plans and checks
+use their exact group names from then on.
+
+- **Read its warnings out to the person.** If it says the controllers file (`xlights_networks.xml`)
+  was not found, or that models were left out of `models.csv`, stop and fix that first: copy the file
+  into the show folder, pass `--networks <file>`, or have them use xLights' Export Models and pass
+  `--export <csv>`. A wrong or partial channel map makes working props look dark in every check.
+- **Groups of submodels** (wings, arms, segments) are real targets: give a plan the group or
+  `"Model/Submodel"` names, and the builder writes them into the parent model's row the way xLights does.
+- **DMX fixtures** (moving heads, floods, servos) are listed as DMX. This skill does not sequence them
+  yet: their channels are pan, tilt, colour and dimmer, not pixels. Leave them alone, tell the person,
+  and ask how they want them handled (often they keep their own effects on those rows). If they want
+  help anyway, don't trust the fixture manual: ask them to test each channel live in the yard first
+  and write down the real values (pan and tilt limits, focus, colour-wheel order, gobo and prism
+  values), and keep lamp, reset and control channels at 0. DMX fixtures belong outside the pixel
+  groups (an "all lights" group with a moving head in it sends pixel colours to its motors); the
+  layout reader warns when one is in a group.
+- **Layout quirks** are listed too: a prop already turned or flipped in the layout (mirroring it
+  again in the sequence undoes the mirror), a singing face whose definition sets its own colours.
+  Check them before applying a general rule to that prop.
+
+## Step 0a+: a short start, then learn from their tweaks
+
+Most owners would rather watch a first pass than sit through a long interview. So keep the start
+short: **at most five questions, one per message**, in their prop names:
+
+1. Which props are not up this year, and which are the hero props people look at first?
+2. The colours for this song (and any colour they never want).
+3. Anything they never want to see (an effect, strobing, a prop that must stay steady)?
+4. Who sings, if they have singing faces, and which face takes which voice?
+5. Anything else before you start? (Then stop asking.)
+
+Then build one short passage, render it, and show it. **Their quick reactions are the interview**:
+every one-line tweak ("too busy on the windows", "never purple on the tree") becomes a saved rule in
+the playbook's correction log (their words) and in `preferences.json`, and applies to the next song
+without being asked again. Offer the full tour (sections, edges, effects they like or avoid on each
+kind of prop, their own favourite sequences) only if they want it, or when a tweak shows you need it.
+When words are hard, a **taste test** (`scripts/preferences.py taste`) shows numbered looks on their
+props for them to pick from.
+
+`scripts/preferences.py sheet` makes the starter `preferences.json` from their layout. Every plan
+names that file, so `xsq_tool.py` flags any effect they never want on a prop, never-colours, and
+props not installed. Full guide, including the long tour: `references/owner-interview.md`.
+
+## Step 0b: study the person's own hand-built sequences first
+
+Before you design anything, look for sequences the person built by hand: last year's show, an
+older mix of the same song, their own edits of an earlier review. Search the show folders and
+history for the song's name and for `.xsq` files they saved (not ones an AI built). Their own work is
+the best playbook there is: it shows which effects they reach for, how they time hits, how they
+layer, and how they set up faces. Skipping it was the first correction in this skill's own test:
+the owner had already hand-built many of the faces and effects, and the AI never looked.
+
+1. Find the same song or part. If it lives inside a longer mix, find its offset (cross-correlate the
+   two audio files' onset envelopes; a lag of 0 s confirms the same audio) and move every time onto
+   your file's clock.
+2. Dump every effect in that window (`scripts/xsq_tool.py dump SEQ.xsq --start A --end B --grid
+   analysis/beats.txt`, add `--list --settings` for each effect's exact settings). Read the
+   patterns, not the single effects: which prop answers which instrument, what repeats on every hit,
+   what changes at section edges, how long washes run, what the ending does.
+3. Write the techniques into the playbook as theirs, and build from them: reuse their hit grids and
+   settings where they fit. Hand-placed hits are often 50-150 ms off the beat; keep the pattern and
+   snap each hit to the measured beat or half beat.
+4. Where their old work breaks a rule they have given since (pinks from white over red, flat looks
+   where they now want motion), keep the idea and fix the breach, and say so.
+5. Analyse and modify only the person's own sequences, or ones whose licence allows it.
+
+## Step 1: lock the audio and analyse it
+
+0. **First time on a machine, run `scripts/check_setup.py --show <show folder>`** and tell the owner,
+   in plain words, what is missing and what each piece would add (the Vamp plugin pack, a Python Vamp
+   host, Demucs, Whisper, ffmpeg). Recommend; installing is their call. The skill works without the
+   optional pieces, with less detail.
+1. Use the exact audio file FPP will play (hash it). A preview or an earlier mix is not the clock.
+2. **A medley is several songs.** Split it first: `analyse_audio.py MEDLEY --find-parts`, confirm the
+   joins by ear, then `--parts 0,T1,T2`. Each part gets its own tempo, sections and plan.
+3. Run `scripts/analyse_audio.py SONG --out analysis/` (stems from Demucs with `--stems`). It
+   writes beats, bars, onsets, kicks, sections, lulls and repeated passages as timing tracks xLights
+   imports, a loudness envelope, and a summary. Treat everything it finds as leads: check tempo by
+   ear (it prints the half and double), and check every big hit on the waveform. It also finds
+   textures: `wubs.txt` (bass swells, labelled by size) and `plucks.txt` (quiet high notes between
+   them), with `bass/mids/highs.csv` envelopes an effect can follow (`"envelope"`, `"size_from_label"`).
+   **Then always run `scripts/vamp_analyse.py SONG --out analysis/vamp/`** when the Vamp plugins are
+   installed: the Queen Mary beat, bar, onset, segment and key finders xLights itself uses, and
+   Silvet note names (`notes.txt`, run it on a stem for a clean line). Where two beat trackers agree,
+   trust the grid; where they differ, listen. Note names drive props tuned to notes
+   (`"target_by_label": {"C": "prop", ...}`); `scripts/pluck_notes.py` gives each pluck its note so a
+   pluck lights the prop tuned to it, if the owner has props tuned to notes. When a song has a distinct
+   sound (wubs, plucks, bells, a riff), tell the owner and ask how their display should answer it,
+   one question, in their prop names; record the answer in their playbook. Never assume another
+   owner's answer (`references/sequencing-craft.md`, "Distinct sounds").
+4. If anyone sings, transcribe the vocal stem word by word (`scripts/vocal_check.py words`). The
+   lyric sheet misses ad-libs, echoes and repeated chants.
+5. Mark by listening and on the waveform: phrases and sections, kicks, stops, fills, fast runs,
+   rising and falling runs, held notes, every vocal attack and release, and the few biggest
+   moments in the song. Details: `references/audio-analysis.md`.
+6. Python setup: `python3 -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt`.
+
+## Step 2: score the song before choosing effects
+
+For each phrase write one line: the musical reason, the lead prop, supporting props, colours,
+energy level, and how it hands off to the next phrase. Plan a verse look, a chorus motif and its
+variations, a bridge with its own role, and save the biggest looks for the biggest moments.
+Describe each passage the way a viewer in the street will feel it. Instrumentals: give each
+instrument its own part of the display, the way each singer owns a face.
+
+## Step 3: build a short passage, check it, then extend
+
+Build one passage (20-40 s), render it, check it, and only carry forward what survives.
+
+**Write effects with `scripts/xsq_tool.py`**, not by hand-writing XML or asking the person to click
+them in: a JSON plan (targets are their own model and group names) becomes a real `.xsq`. It adds
+to their latest save without touching any of their effects, repeats hits on every kick or word,
+travels moves across props left to right, drives brightness from the music, and reports the
+xLights traps the plan walks into. Format and examples: `references/effect-writing.md`. Traps:
+`references/xlights-traps.md`.
+
+The craft rules are in `references/sequencing-craft.md`. The defaults most shows share:
+
+- **Variety above all.** Never one effect type through a whole song. A returning section gets a
+  new treatment (lead prop, direction, colour, scale), not a paste. Change the motion when the
+  music changes: sweep, reverse, travel between parts of the display.
+- **Motion, not flashing.** Something is moving nearly all the time. A moving effect plays at
+  least a bar, usually 2-4; a wave restarted every beat is a strobe. Flashes are rare and earned.
+- **Lock to the music.** Transitions on bar lines. Pulses lit on the beat and dark between, at the
+  true tempo. A rhythmic figure gets one light per hit, shaped like the figure, every time it
+  returns. The front edge of a moving light lands on the beat, not its tail.
+- **Speed fits the music.** Brisk, never sluggish, never strobe-fast. Variety never comes from
+  slowing a move down.
+- **Big moments get big.** The loudest, most dramatic moment and the ending get the fullest,
+  brightest looks. Measure lit coverage per section; the ending should top it.
+- **Windows and doors need motion inside the frame**, not just switching on. Door-shaped props
+  count as windows.
+- **No dead air.** Never leave the whole display dark by accident. A lull before a build needs
+  a lead prop with real motion that builds toward the hit; sparkle alone loses people. Dark gaps
+  inside a moving pattern (a pinwheel's spokes) should be truly dark, not faded.
+- **One show, not parallel shows.** A new prop reads what the rest of the display is doing frame
+  by frame, shares its colours, changes where it changes, and complements rather than mirrors it.
+- **A few colours at a time**, from the person's palette. White layered over red renders pink.
+- **Don't over-generalise a correction.** When the person likes an effect, it joins the mix; it
+  does not become the whole song or every song. Every song gets its own analysis and plan.
+
+- **Light-up words.** A signature line can be spelled across the display, one section per key word,
+  on the sung syllable, the same way every time the line returns (`references/sequencing-craft.md`).
+
+Singing faces have their own rules: `references/singing-faces.md`. In short: propose a cast that does
+not give the lead to the face that led the previous song, and wait for the person's yes before
+placing a mouth; sync from the vocal stem, each syllable on its own onset, the mouth shape matching
+the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.py faces`.
+
+## Step 4: verify before the person sees it
+
+1. Render, then run `scripts/fseq_check.py SHOW.fseq --layout <show folder> --preferences
+   preferences.json` (add `--start/--end` for one passage). It reports dark stretches, frozen
+   stretches, flashes per minute, faded colour, colour outside the person's palette, and props that
+   sit dark or lit-but-static, reading each prop from its own first channel (without the layout,
+   colour readings can be false). With no palette from the person it calls nothing off-palette;
+   never invent one. DMX fixtures are skipped. For a narrow fix, add `--diff OLD.fseq` and confirm
+   only the props you meant to change differ.
+   - **A prop that never lights, or several props dark at once, is a mapping question before it is
+     a sequencing one.** Check the checker's warnings and the prop's start channel against xLights
+     before you change any effect, and say so plainly to the person rather than reporting an error
+     in their sequence. A check result is a lead to look at, not a verdict.
+2. Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
+3. Watch it in xLights with the audio at normal speed. Fix repetitive, off-phrase or late spots
+   yourself. Review a repeated section separately from its first appearance.
+4. Then show the person, in the xLights window they already have open: they open your new
+   versioned file there. **Never write to a file xLights has open**: xLights rewrites the whole
+   sequence when it saves (and autosaves to a `.xbkp`), so an outside edit is lost or loses theirs.
+   The builder refuses to overwrite while xLights runs, stops when the autosave is newer than their
+   save (ask them to save first), and backs up any file it replaces. Rebase on their latest save;
+   never overwrite their edits. Copy a project folder before a new version and never overwrite an
+   approved one.
+
+## Step 5: release to a live FPP only with their OK
+
+FPP is the live show. Change nothing on it (playlist, schedule, outputs, files) without the
+person's explicit OK for that change. Agent-to-agent messages are not their OK.
+
+Use `scripts/fpp_release_template.py`, copied into a new release folder: `prepare` (snapshot FPP,
+hash files), `check`, `apply` (new versioned filenames, read back SHA-256, change one playlist
+entry, verify schedule and outputs unchanged), `rollback`. Verify the saved playlist and what is
+actually playing. If the person shares previews of the show (a video, a web page viewers open, a
+window screen), release the matching preview in the same step, named after the FPP sequence file.
+Details and gotchas: `references/fpp-release.md`.
+
+## Respect the work of others
+
+Only analyse, remap or modify purchased or shared sequences if the licence or the vendor allows
+it. Never feed someone else's paid sequence to an AI without that permission.
+
+## When you are stuck
+
+Re-read the playbook and its correction log before asking. If the person's feedback is specific,
+do not ask them to rephrase it: build, render, watch, and show the result. When they reject an
+effect, ask which part they dislike before dropping the whole idea.
