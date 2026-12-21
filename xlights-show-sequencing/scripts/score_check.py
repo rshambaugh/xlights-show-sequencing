@@ -113,8 +113,10 @@ class Render:
 
     def window(self, name, a, b):
         lit, mov, col = self.series(name)
-        i, j = max(0, int(round(a / self.sample_s))), max(0, int(round(b / self.sample_s)))
-        j = max(j, i + 1)
+        # only samples inside the render: a window before the start or after the end is empty
+        i, j = max(0, int(round(a / self.sample_s))), min(len(lit), max(0, int(round(b / self.sample_s))))
+        if j <= i and 0 <= a < self.length_s:
+            j = i + 1                             # a window shorter than one sample still reads one
         return lit[i:j], mov[i:j], [c for c in col[i:j] if c]
 
     def activity(self, name, a, b):
@@ -159,12 +161,17 @@ def judge(R, ch, song_sections):
     after = (at + tol, at + tol + WINDOW_S)
     lb, mb, cb = R.window(sec, *before)
     la, ma, ca = R.window(sec, *after)
+    if kind != 'blackout' and (not len(lb) or not len(la)):
+        return {**out, 'result': 'unverifiable',
+                'why': 'too close to the start or end of the render to compare before with after'}
     ev = {'lit_before': round(float(lb.mean()), 3) if len(lb) else 0,
           'lit_after': round(float(la.mean()), 3) if len(la) else 0}
 
     if kind == 'blackout':
         lw, _, _ = R.window(sec, at - tol, at + tol)
-        low = float(lw.min()) if len(lw) else 1.0
+        if not len(lw):
+            return {**out, 'result': 'unverifiable', 'why': 'no rendered frames in the window'}
+        low = float(lw.min())
         ev['least_lit_in_window'] = round(low, 3)
         return {**out, 'evidence': ev, 'result': 'observed' if low <= BLACKOUT_MAX else 'missing'}
     if kind in ('coverage_rise', 'coverage_drop'):

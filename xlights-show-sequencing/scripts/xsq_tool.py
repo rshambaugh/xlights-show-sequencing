@@ -951,9 +951,24 @@ def installed_version():
     plist = Path('/Applications/xLights.app/Contents/Info.plist')
     try:
         m = re.search(r'CFBundleShortVersionString</key>\s*<string>([^<]+)<', plist.read_text(errors='ignore'))
-        return m.group(1).strip() if m else None
+        if m:
+            return m.group(1).strip()
     except OSError:
-        return None
+        pass
+    if sys.platform.startswith('win'):
+        for exe in ('C:/Program Files/xLights/xLights.exe', 'C:/Program Files (x86)/xLights/xLights.exe'):
+            if not Path(exe).exists():
+                continue
+            try:
+                r = subprocess.run(['powershell', '-NoProfile', '-Command',
+                                    f"(Get-Item '{exe}').VersionInfo.ProductVersion"],
+                                   capture_output=True, text=True, timeout=20)
+                m = re.match(r'\s*(\d{4}\.\d+(?:\.\d+)?)', r.stdout)
+                if m:
+                    return m.group(1)
+            except (OSError, subprocess.SubprocessError):
+                pass
+    return None
 
 
 def new_sequence_version(show):
@@ -964,6 +979,10 @@ def new_sequence_version(show):
     if inst and version_key(v) > version_key(inst):
         return inst, (f'the layout was saved by xLights {lay}, newer than the xLights {inst} on this computer; '
                       f'the sequence is marked {inst}. Open it with the xLights that saves this layout')
+    if not inst and lay and version_key(v) > version_key(SKELETON_VERSION):
+        return v, (f"couldn't read which xLights is installed here, so the sequence is marked {v}, the version "
+                   f'that last saved the layout. Ask the owner which xLights they open it with (Help > About); '
+                   f'if it is older than {v}, rebuild with "xlights_version" set to theirs in the plan')
     return v, None
 
 
@@ -998,6 +1017,8 @@ def build(plan_path, check_only=False, force=False):
     P.run()
     if P.base:
         P.seq_version = ET.parse(P.base).getroot().findtext('head/version') or ''
+    elif P.p.get('xlights_version'):              # the owner's own xLights, when it can't be read here
+        P.seq_version = str(P.p['xlights_version'])
     else:
         P.seq_version, note = new_sequence_version(P.show)
         if note:

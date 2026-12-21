@@ -81,6 +81,24 @@ def test_missing_and_unverifiable_are_reported_not_failed():
         assert 'not failures' in out
 
 
+def test_changes_at_the_edges_are_unverifiable():
+    """A steady red render: nothing comes after its end or before its start, so nothing is observed there."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.two_props(root)
+        frames = np.zeros((80, 6), np.uint8)
+        frames[:, 0:3] = (255, 0, 0)
+        fseq = fixtures.write_fseq(root / 'r.fseq', frames, step_ms=250)
+        xsq = fixtures.write_xsq(root / 's.xsq', {'Left Prop': [('On', 0, 20)]}, duration=20)
+        score = _score(root, [{'id': 'a', 'start_s': 0, 'end_s': 20, 'changes': [
+            {'at_s': 20, 'kind': 'colour_change', 'section': 'Left Prop'},
+            {'at_s': 20, 'kind': 'coverage_drop', 'section': 'Left Prop'},
+            {'at_s': 0, 'kind': 'coverage_rise', 'section': 'Left Prop'},
+            {'at_s': 0, 'kind': 'look_change', 'section': 'Left Prop'}]}])
+        r, _ = _check(score, xsq, fseq, show)
+        assert r['counts'] == {'unverifiable': 4}, r['counts']
+
+
 def test_plan_leads_are_compared():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -119,9 +137,11 @@ def test_sequence_version_never_newer_than_installed_xlights():
             assert xsq_tool.new_sequence_version(show) == ('2025.04', None)
             (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A"/></models></xrgb>')
             assert xsq_tool.new_sequence_version(show) == (xsq_tool.SKELETON_VERSION, None)
+            # xLights' version can't be read here: the layout's version, with a note to check theirs
             xsq_tool.installed_version = lambda: None
             (show / 'xlights_rgbeffects.xml').write_text('<xrgb><models><model name="A" SourceVersion="2026.02"/></models></xrgb>')
-            assert xsq_tool.new_sequence_version(show) == ('2026.02', None)
+            v, note = xsq_tool.new_sequence_version(show)
+            assert v == '2026.02' and note and 'xlights_version' in note
         finally:
             xsq_tool.installed_version = original
 

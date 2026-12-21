@@ -15,7 +15,8 @@
   are dark. That run found and fixed these:
   - Fan, Galaxy and Shockwave lost their "Scale to Buffer" setting because new sequences were
     marked with an old xLights version. New sequences now take your layout's version, never newer
-    than the xLights on your computer.
+    than the xLights on your computer. Where the AI can't read which xLights you have, it says so and asks
+    you.
   - Guitar, Piano and Text recipes now say which timing track they need, and the builder stops if
     a recipe's blank (like `<the owner's note track>`) wasn't filled in.
   - Settings can ramp across an effect (`"ramp 0 100"`), which two Fill recipes needed.
@@ -23,7 +24,7 @@
   - The false "one row" warning on sideways Bars and Fill is gone.
 - **Anonymous check report.** `show_check.py --report-anon` prints the scores and counts with no
   prop names, file paths or audio, so it's safe to paste into an issue.
-- **Tests.** `python3 tests/run.py` runs 36 tests on five made-up layouts, including a privacy
+- **Tests.** `python3 tests/run.py` runs 37 tests on five made-up layouts, including a privacy
   check of the whole repo.
 
 **Changed**
