@@ -37,6 +37,9 @@ against, and every correction is logged in your words.
 | `references/playbook-template.md` | Skeleton for your own show playbook, effect preferences, cast history and correction log |
 | `references/effect-writing.md` | How plans become effects in your sequence, with examples |
 | `references/xlights-traps.md` | xLights behaviours that cost review rounds, and the way around each |
+| `references/effect-guide.md` | What each of xLights' 56 effects looks like, which props it suits, which moments it fits |
+| `references/effect-settings.json`, `effect-catalog.json` | Every effect's settings, ranges, recipes and traps, read by `xsq_tool.py effects` and `recipes` (data, not for reading whole) |
+| `references/phrase-score.md` | The song's score as data, and how a render is checked against it |
 | `references/sequencing-craft.md` | Effect choices, motion, contrast, windows, lulls, colour, light-up words, new props |
 | `references/singing-faces.md` | Casting, sung words from the stems, mouths that follow the audio, faces at rest |
 | `references/audio-analysis.md` | What to find in the music, medleys, and how |
@@ -51,6 +54,8 @@ against, and every correction is logged in your words.
 | `scripts/analyse_audio.py` | Beats, bars, onsets, kicks, sections, lulls, repeated passages; medley part finding and per-part analysis |
 | `scripts/vocal_check.py` | Sung words from the vocal stem; face timing checked against the vocal (onsets, gaps, vowels, missed passes) |
 | `scripts/fseq_check.py` | Render checks: darkness, stillness, flashes/min, faded or off-palette colour (per prop), dark or static props, diff |
+| `scripts/show_check.py` | Sameness checks: one look or one colour all song, street groups that never lead, long colour holds |
+| `scripts/score_check.py` | Does the render answer the music: each change the phrase score asks for, observed or missing |
 | `scripts/fpp_release_template.py` | prepare / check / apply / rollback for one playlist change, with SHA-256 read-back |
 
 ## Setup

@@ -151,7 +151,10 @@ and in the plan**: which sound owns which of the owner's street groups (their ow
 Left House, Garage, Porch, the back row of arches), written as plan `"leads"`, e.g.
 `[{"sound": "bells", "section": "Mini Pines"}, {"sound": "wubs", "section": "Garage"}]`, and set
 `"instrumental": true` in the plan when the song has an instrumental passage. Step 4 fails a plan
-whose leads have no effects, and an instrumental plan with no leads at all.
+whose leads have no effects, and an instrumental plan with no leads at all. **Write the score as
+data too**, `analysis/phrase-score.json` (`references/phrase-score.md`): each phrase's times, sound,
+lead section, energy, and the changes the music asks for (a lead handoff, a new look or colour, the
+display filling up or dropping out). Start it with `scripts/score_check.py template analysis/sections.txt`.
 
 **Song brief (optional).** Offer once per song: "Want to give me a song brief: the story, the
 feel, how it moves, colour ideas? You can paste one from another AI, or I'll write one." Testers
@@ -244,7 +247,11 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
    Fix the plan and run it again. What it measures and where its limits come from:
    `references/sequencing-craft.md` ("Show check"); the owner's playbook still wins (if they want
    arches sweeping all song, that is theirs to say).
-3. Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
+3. **Then run `scripts/score_check.py check analysis/phrase-score.json SHOW.xsq SHOW.fseq --layout
+   <show folder> --plan plan.json`** (add `--sections`). It reports each change the score asks for as
+   observed, missing or unverifiable, and whether each phrase's lead section really leads. A missing
+   change is a place to watch closely with the audio, not a failure; fix it or say why it's fine.
+   Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
 4. **Passing both checks is not enough.** Watch it in xLights with the audio at normal speed and
    ask: does it feel like this song? Fix repetitive, off-phrase or late spots yourself. Review a
    repeated section separately from its first appearance. If you cannot open xLights or play the
