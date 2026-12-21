@@ -1,5 +1,27 @@
 # Changes
 
+## 0.5.0 (2026-12-21): a show check for sameness
+
+A full-song test sequence passed every pixel check and still repeated the same few effects, held
+one colour on the whole display, and never used the house's own section groups.
+The rules already said variety and a few colours; nothing checked them. Now something does.
+
+**New**
+- `scripts/show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --plan plan.json` runs after
+  `fseq_check.py`, every time, before you see a sequence. It fails a sequence that keeps props on
+  one kind of look all song (it counts looks, not names: Marquee and Single Strand are both chases),
+  lets one family fill the display, paints the whole display one colour most of the time, shows
+  every street section the same colour at once, or never lets your street groups (left house,
+  garage, porch) lead. Add `--sections` with your own section groups from your playbook.
+- Instrumentals: the plan now names which sound owns which of your street groups (`"leads"`), and
+  the check fails a lead with no effects or an instrumental with none named.
+
+**Changed**
+- "A few colours at a time" now says what it means: a few colours on the display together, never
+  one colour for the whole yard. Sections can hold different colours at the same moment.
+- Passing the checks isn't enough: the skill must watch the render with the music at normal speed,
+  and if it can't, it has to tell you so and never claim the feel was checked.
+
 ## 0.4.0 (2026-12-21): every xLights effect
 
 **New**

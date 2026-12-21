@@ -107,7 +107,27 @@ fullest, brightest part; a held final chord holds the light (with motion) for it
 
 ## Colour
 
-- A few colours at a time, from the owner's palette.
+- A few colours at a time, from the owner's palette: a few colours **on the display together**.
+  It never means one colour for the whole yard. Give sections their own colour within the palette
+  (left house one, garage another, tree a third) and move colours between sections across phrases.
+  Save a whole-display one-colour moment for a big hit.
+
+## Show check (`scripts/show_check.py`)
+
+Run after `fseq_check.py`, before the owner sees anything. Where its limits came from, measured on
+two real renders of the same house:
+
+| | An AI-built sequence the owner rejected as the same effects over and over, one colour at a time | A show the same owner built and liked | Limit |
+|---|---|---|---|
+| Props on one effect family all song | 18 of 49 (every arch Morph only; whole house Shockwave only) | 0 of 44 | at most 10% |
+| Largest family's share of effect time | 40% chase | 43% sweep | at most 50% |
+| Whole display one colour (80%+ of lit pixels) | 58% of moments | 31% | at most 35% |
+| Left, middle and right all the same colour | 94% of moments | 64% | at most 75% |
+| Street groups leading (share of the song) | 0%: never used | 5% (Left House, Right House) | at least 3% |
+
+The family repetition counts look, not names: Marquee, Single Strand, Bars and Meteors are all a
+chase along a line. Both sequences have most props spending over 75% of their time in one family;
+the check lists those for a second look rather than failing them, because an owner may want it.
 - Saturated, full-brightness colours read from the street; deep half-brightness shades look faded.
 - Layering white over red makes pink. Check the rendered composite, not the palette swatches.
 
@@ -121,7 +141,8 @@ fullest, brightest part; a held final chord holds the light (with motion) for it
 
 ## Instrumentals
 
-No lyrics and no faces, so plan harder: give each instrument a part of the display, plan each
+No lyrics and no faces, so plan harder: give each instrument a part of the display (named in the
+plan's `"leads"`, using the owner's own street groups, and checked by `show_check.py`), plan each
 section's look on the phrase before building, detect musical ideas (stops, runs, falls), and give
 the lead melody a prop that "sings" it (e.g. a tree that fills to the pitch).
 

@@ -21,8 +21,9 @@ Three things make this work, in order of importance:
 1. **A playbook that remembers.** Their rules, their props and every correction they have made,
    in their own words, in one file you read before any work.
 2. **Hearing the music.** Analyse the audio before placing a single effect.
-3. **Checking your own work.** Measure the render and watch it with audio at normal speed before
-   you show them anything.
+3. **Checking your own work.** Measure the render (`fseq_check.py`, then `show_check.py` for
+   sameness), and watch it with audio at normal speed before you show them anything. A sequence that
+   fails either check is not shown; one you could not watch is shown only with that said plainly.
 
 ## Step 0: find or make the playbook
 
@@ -152,7 +153,11 @@ For each phrase write one line: the musical reason, the lead prop, supporting pr
 energy level, and how it hands off to the next phrase. Plan a verse look, a chorus motif and its
 variations, a bridge with its own role, and save the biggest looks for the biggest moments.
 Describe each passage the way a viewer in the street will feel it. Instrumentals: give each
-instrument its own part of the display, the way each singer owns a face.
+instrument its own part of the display, the way each singer owns a face. **Name it in the score
+and in the plan**: which sound owns which of the owner's street groups (their own group names:
+Left House, Garage, Porch, the back row of arches), written as plan `"leads"`, e.g.
+`[{"sound": "bells", "section": "Mini Pines"}, {"sound": "wubs", "section": "Garage"}]`. Step 4
+fails a plan whose leads have no effects, and an instrumental with no leads at all.
 
 **Song brief (optional).** Offer once per song: "Want to give me a song brief: the story, the
 feel, how it moves, colour ideas? You can paste one from another AI, or I'll write one." Testers
@@ -196,7 +201,11 @@ The craft rules are in `references/sequencing-craft.md`. The defaults most shows
   inside a moving pattern (a pinwheel's spokes) should be truly dark, not faded.
 - **One show, not parallel shows.** A new prop reads what the rest of the display is doing frame
   by frame, shares its colours, changes where it changes, and complements rather than mirrors it.
-- **A few colours at a time**, from the person's palette. White layered over red renders pink.
+- **A few colours at a time**, from the person's palette, means a few colours **on the display
+  together**, never one colour for the whole yard. Different sections can and usually should hold
+  different colours at the same moment (left house red while the garage is green and the tree
+  white). A whole-display one-colour moment is a hit you save for a big moment, not the default.
+  White layered over red renders pink.
 - **Don't over-generalise a correction.** When the person likes an effect, it joins the mix; it
   does not become the whole song or every song. Every song gets its own analysis and plan.
 
@@ -221,10 +230,23 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
      a sequencing one.** Check the checker's warnings and the prop's start channel against xLights
      before you change any effect, and say so plainly to the person rather than reporting an error
      in their sequence. A check result is a lead to look at, not a verdict.
-2. Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
-3. Watch it in xLights with the audio at normal speed. Fix repetitive, off-phrase or late spots
-   yourself. Review a repeated section separately from its first appearance.
-4. Then show the person, in the xLights window they already have open: they open your new
+2. **Then always run `scripts/show_check.py SHOW.xsq SHOW.fseq --layout <show folder> --plan
+   plan.json`** (add `--sections sections.json` from the playbook's section table when the owner
+   has named them). It measures what passing fseq_check does not: a prop held on one effect
+   family all song (Marquee and Single Strand are both chases; a new name is not a new look), one
+   family filling the display, the whole display one colour, every street section the same colour
+   at the same moment, the owner's street groups never leading, and plan leads with no effects.
+   **A sequence it marks NOT READY TO SHOW is not shown.** Fix the plan (different colours per
+   section, the owner's groups as leads, a change of look between sections) and run it again. Its
+   limits come from a real sequence its owner rejected as the same effects over and over in one
+   colour at a time (`references/sequencing-craft.md`, "Show check"); the owner's playbook still wins (if they want arches sweeping all song, that is
+   theirs to say).
+3. Effect names and timeline blocks prove nothing. Look at rendered pixels and the layered result.
+4. **Passing both checks is not enough.** Watch it in xLights with the audio at normal speed and
+   ask: does it feel like this song? Fix repetitive, off-phrase or late spots yourself. Review a
+   repeated section separately from its first appearance. If you cannot open xLights or play the
+   audio, say so to the person in those words and never claim the feel or the vibe was checked.
+5. Then show the person, in the xLights window they already have open: they open your new
    versioned file there. **Never write to a file xLights has open**: xLights rewrites the whole
    sequence when it saves (and autosaves to a `.xbkp`), so an outside edit is lost or loses theirs.
    The builder refuses to overwrite while xLights runs, stops when the autosave is newer than their

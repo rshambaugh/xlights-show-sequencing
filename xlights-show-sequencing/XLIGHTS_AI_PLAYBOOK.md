@@ -79,7 +79,8 @@ breaking the show that is running in my yard.
 
 For each phrase: musical reason, lead prop, supporting props, colours, energy, handoff. Plan a
 verse look, a chorus motif with variations, a bridge with its own role. Save the biggest looks for
-the biggest moments. Instrumentals: give each instrument its own part of the display.
+the biggest moments. Instrumentals: give each instrument its own part of the display, and write
+down which sound owns which of my street groups (by my group names) before you build.
 
 ## 4. Taste defaults (my playbook overrides these)
 
@@ -102,8 +103,9 @@ the biggest moments. Instrumentals: give each instrument its own part of the dis
   pattern should be truly dark, not faded.
 - **One show.** A new prop reads what the rest of the display does, shares its colours, changes
   where it changes, and complements rather than mirrors it.
-- **A few colours at a time** from my palette. Saturated colours read from the street; white over
-  red renders pink.
+- **A few colours at a time** from my palette means a few colours on the display together, never
+  one colour for the whole yard: different sections can hold different colours at the same moment.
+  Saturated colours read from the street; white over red renders pink.
 - **Light-up words.** A signature line can be spelled across the display: each key word lights its
   own section on the sung syllable, in reading order, the same way every time the line returns.
 
@@ -161,7 +163,12 @@ the biggest moments. Instrumentals: give each instrument its own part of the dis
   the sequence: check its start channel against my layout (controller and universe, not universe
   alone) before you call it a sequencing error. Skip pixel checks on DMX fixtures (moving heads).
   Call a colour off-palette only against my palette, never a default one.
-- Watch it with the audio at normal speed and fix repetitive or off-phrase spots yourself.
+- Before I see it, check for sameness: a prop stuck on one kind of look all song (a new effect
+  name in the same family, like Marquee to Single Strand, is not a new look), the whole display
+  one colour most of the time, every section the same colour at once, and my street groups never
+  leading. Fix those first.
+- Watch it with the audio at normal speed and fix repetitive or off-phrase spots yourself. If you
+  can't watch it, tell me so; never say the feel was checked.
 - Show me in the xLights window I already have open, editing the open sequence. Work from my latest
   save and never overwrite my edits. Copy a project before a new version.
 

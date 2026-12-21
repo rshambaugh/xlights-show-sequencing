@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Does the sequence look like a show, or the same thing over and over? Run it after fseq_check.py and
+before the owner sees anything. It fails a sequence that:
+
+  1. keeps one effect family on a prop all song, or lets one family fill the display (Marquee and Single
+     Strand are both chases; changing the effect name without changing the look does not count as variety);
+  2. paints the whole display one colour most of the time;
+  3. shows the same colour on every street section at the same moment;
+  4. never lets the owner's street groups (left house, garage, porch...) lead; and, when the plan names
+     which sound owns which section (plan "leads"), leaves any of those groups without effects.
+
+    python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER
+    python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --plan plan.json
+    python3 show_check.py SHOW.xsq SHOW.fseq --layout SHOW_FOLDER --sections sections.json --json report.json
+
+sections.json (optional, from the owner's playbook section 3): {"Left": ["Left House", "Porch"], ...}.
+Each value lists models and/or groups. Without it the display is split into left, middle and right
+thirds by where props sit in the layout, and "street groups" are groups whose props sit in one part
+of the display (not ones that span all of it).
+
+Passing this is not the same as a good show. It catches sameness, not feel. The skill still has to
+watch the render with the music at normal speed, and must say so when it could not.
+Exit code 1 means NOT READY TO SHOW.
+"""
+import argparse
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from fseq_check import read_fseq, hue_family, LIT   # noqa: E402
+import xlights_layout                               # noqa: E402
+
+# What a viewer sees, not what the effect is called. Same family = same look from the street.
+FAMILIES = {
+    'steady wash': ['On', 'Color Wash'],
+    'chase along a line': ['Single Strand', 'Marquee', 'Bars', 'Meteors'],
+    'sweep or wipe': ['Morph', 'Fill', 'Curtain', 'Wave'],
+    'sparkle': ['Twinkle', 'Shimmer', 'Strobe', 'Candle', 'Snow Flakes', 'Snow Storm', 'Snowflakes', 'Snowstorm'],
+    'spin': ['Spirals', 'Pinwheel', 'Fan', 'Galaxy', 'Spirograph', 'Garlands', 'Tree'],
+    'burst': ['Ripple', 'Shockwave', 'Fireworks', 'Shape', 'Lightning', 'Circles'],
+    'texture': ['Plasma', 'Fire', 'Butterfly', 'Kaleidoscope', 'Liquid', 'Life', 'Lines', 'Tendril', 'Warp',
+                'Sketch'],
+    'music-driven': ['VU Meter', 'Music', 'Piano', 'Guitar'],
+    'picture or text': ['Pictures', 'Video', 'Glediator', 'Shader', 'Text'],
+}
+FAMILY_OF = {e.lower(): f for f, es in FAMILIES.items() for e in es}
+NOT_A_LOOK = {'off', 'faces', 'state', 'duplicate', 'adjust', 'dmx', 'moving head', 'servo'}
+
+# Limits. Each one fails a real AI-built sequence its owner rejected as the same effects over and over
+# in one colour, and passes a show the same owner built and liked. Measured numbers for both are in
+# references/sequencing-craft.md ("Show check").
+ROW_MIN_SECONDS = 60       # rows with less effect time than this are not judged on repetition
+ONE_LOOK_ROWS_MAX = 0.10   # at most this share of judged rows may use ONE effect family the whole song
+ROW_FAMILY_WARN = 0.75     # a row whose top family holds more than this is listed for the owner to look at
+DISPLAY_FAMILY_MAX = 0.50  # one family may hold at most this share of all effect time
+ONE_COLOUR_SHARE = 0.80    # a moment is "one colour" when one colour family is this share of lit pixels
+ONE_COLOUR_MAX = 0.35      # at most this share of lit moments may be one colour
+SECTIONS_SAME_MAX = 0.75   # at most this share of moments may show every street section in the same colour
+STREET_LEAD_MIN = 0.03     # street-group rows must carry effects for at least this share of the song
+SAMPLE_S = 0.25
+
+
+def family(name):
+    n = (name or '').strip().lower()
+    if n in NOT_A_LOOK:
+        return None
+    return FAMILY_OF.get(n, n)          # an effect not listed above is its own family
+
+
+def read_rows(xsq):
+    """{row name: [(effect, start s, end s)]} for every model or group row (timing tracks skipped)."""
+    root = ET.parse(xsq).getroot()
+    rows = defaultdict(list)
+    for el in root.find('ElementEffects'):
+        if el.get('type') != 'model':
+            continue
+        for L in el.findall('EffectLayer') + el.findall('SubModelEffectLayer'):
+            row = el.get('name') if L.tag == 'EffectLayer' else f"{el.get('name')}/{L.get('name')}"
+            for e in L.findall('Effect'):
+                rows[row].append((e.get('name'), int(e.get('startTime')) / 1000, int(e.get('endTime')) / 1000))
+    return rows
+
+
+def effect_mix(rows):
+    per_row, total = [], Counter()
+    for row, effs in rows.items():
+        t = Counter()
+        for name, a, b in effs:
+            f = family(name)
+            if f:
+                t[f] += max(0.0, b - a)
+        total.update(t)
+        secs = sum(t.values())
+        if secs >= ROW_MIN_SECONDS:
+            top, top_s = t.most_common(1)[0]
+            per_row.append({'row': row, 'seconds': round(secs, 1), 'top_family': top,
+                            'top_share': round(top_s / secs, 3), 'families': len(t), 'effects': len(effs)})
+    all_s = sum(total.values()) or 1
+    return per_row, {f: round(s / all_s, 3) for f, s in total.most_common()}
+
+
+def pixel_models(L):
+    """Placed RGB props (no groups, no DMX, no singing faces), left to right."""
+    out = []
+    for n, m in L['models'].items():
+        if (m['start'] and m['channels'] and not m['dmx'] and m['channels_per_node'] in (3, 4)
+                and n not in L['faces'] and m.get('active', True)):
+            out.append(n)
+    return sorted(out, key=lambda n: L['models'][n]['x'])
+
+
+def expand(L, names):
+    """Group and model names -> placed model names."""
+    out = []
+    for n in names:
+        if n in L['groups']:
+            out += [x.split('/', 1)[0] for x in L['groups'][n]['models']]
+        elif n.split('/', 1)[0] in L['models']:
+            out.append(n.split('/', 1)[0])
+    return list(dict.fromkeys(out))
+
+
+def default_sections(L, props):
+    xs = np.array([L['models'][n]['x'] for n in props])
+    lo, hi = np.percentile(xs, 2), np.percentile(xs, 98)
+    cut1, cut2 = lo + (hi - lo) / 3, lo + 2 * (hi - lo) / 3
+    return {'left third': [n for n in props if L['models'][n]['x'] < cut1],
+            'middle third': [n for n in props if cut1 <= L['models'][n]['x'] < cut2],
+            'right third': [n for n in props if L['models'][n]['x'] >= cut2]}
+
+
+def street_groups(L, props, sections_file):
+    """Groups that are one part of the street view. From the owner's sections when given. Otherwise, from the
+    layout: a group that mixes prop kinds (walls, roof, windows) and does not hold two separate such groups
+    (Left House, Garage, Porch, but not Whole House), or a group that is part of one kind (Windows - Top, Back Row arches,
+    but not every arch). Singing faces don't count."""
+    if sections_file:
+        return sorted({n for names in sections_file.values() for n in names if n in L['groups']})
+    role = {n: L['models'][n]['role'] for n in props}
+    by_role = {}
+    for n, r in role.items():
+        by_role.setdefault(r, set()).add(n)
+    mem = {g: {n for n in expand(L, [g]) if n in role} for g in L['groups']}
+    mixed = {g for g, m in mem.items() if len({role[n] for n in m}) >= 2}
+    out = []
+    for g, m in mem.items():
+        if len(m) < 2:
+            continue
+        kinds = {role[n] for n in m}
+        if 'face' in kinds:
+            continue
+        if g in mixed:
+            parts = [mem[h] for h in mixed if h != g and mem[h] < m]
+            whole = any(not (x & y) for i, x in enumerate(parts) for y in parts[i + 1:])
+            if not whole:                       # Whole House holds Left House and Right House: not a part
+                out.append(g)
+        elif m < by_role[next(iter(kinds))]:
+            out.append(g)
+    return sorted(out)
+
+
+def slices(L, names, n_channels):
+    out = []
+    for n in names:
+        m = L['models'][n]
+        s = m['start'] - 1
+        c = min(m['channels'], n_channels - s)
+        if c > 0:
+            out.append((s, c, m['channels_per_node']))
+    return out
+
+
+def pixels(frame, sl):
+    parts = [frame[s:s + c][:c // cpn * cpn].reshape(-1, cpn)[:, :3] for s, c, cpn in sl]
+    return np.concatenate(parts) if parts else np.zeros((0, 3), np.uint8)
+
+
+def dominant(px):
+    lit = px[px.max(1) > LIT]
+    if len(lit) == 0:
+        return None, 0.0, 0.0
+    fam = Counter(hue_family(lit).tolist())
+    colour, k = fam.most_common(1)[0]
+    return colour, k / len(lit), len(lit) / len(px)
+
+
+def colour_sameness(frames, step, L, props, sections):
+    every = max(1, int(round(SAMPLE_S * 1000 / step)))
+    all_sl = slices(L, props, frames.shape[1])
+    sec_sl = {k: slices(L, v, frames.shape[1]) for k, v in sections.items() if v}
+    lit_moments = one = same = both_lit = 0
+    for i in range(0, len(frames), every):
+        f = frames[i]
+        colour, share, lit_frac = dominant(pixels(f, all_sl))
+        if colour is None or lit_frac < 0.02:
+            continue
+        lit_moments += 1
+        one += share >= ONE_COLOUR_SHARE
+        doms = [dominant(pixels(f, sl)) for sl in sec_sl.values()]
+        lit_secs = [d[0] for d in doms if d[0] and d[2] >= 0.05]
+        if len(lit_secs) == len(sec_sl) >= 2:
+            both_lit += 1
+            same += len(set(lit_secs)) == 1
+    return {'moments_lit': lit_moments,
+            'one_colour_share': round(one / max(lit_moments, 1), 3),
+            'moments_all_sections_lit': both_lit,
+            'sections_same_colour_share': round(same / max(both_lit, 1), 3)}
+
+
+def check(xsq, fseq, show, plan=None, sections_path=None, networks=None):
+    L = xlights_layout.load(show, networks=networks)
+    rows = read_rows(xsq)
+    per_row, mix = effect_mix(rows)
+    props = pixel_models(L)
+    owner_sections = json.loads(Path(sections_path).read_text()) if sections_path else None
+    sections = ({k: [n for n in expand(L, v) if n in props] for k, v in owner_sections.items()}
+                if owner_sections else default_sections(L, props))
+    frames, step = read_fseq(fseq)
+    colour = colour_sameness(frames, step, L, props, sections)
+
+    streets = street_groups(L, props, owner_sections)
+    secs = {r: sum(max(0.0, b - a) for name, a, b in e if family(name)) for r, e in rows.items()}
+    song_s = len(frames) * step / 1000
+    street_used = {g: round(secs.get(g, 0) / song_s, 3) for g in streets}
+    spans = sorted((a, b) for g in streets for name, a, b in rows.get(g, []) if family(name))
+    covered, end = 0.0, 0.0
+    for a, b in spans:
+        if b > end:
+            covered += b - max(a, end)
+            end = b
+    street_share = round(covered / song_s, 3)
+
+    fails, notes = [], []
+    one_look = [r for r in per_row if r['families'] == 1]
+    leaning = [r for r in per_row if r['top_share'] > ROW_FAMILY_WARN]
+    if per_row and len(one_look) / len(per_row) > ONE_LOOK_ROWS_MAX:
+        fails.append(f"Same look over and over: {len(one_look)} of {len(per_row)} rows use one effect family for the "
+                     f"whole song (" + ', '.join(f"{r['row']}: {r['top_family']}" for r in one_look[:6])
+                     + (' ...' if len(one_look) > 6 else '') + '). Changing the effect name inside one family '
+                     '(Marquee to Single Strand) is not a change of look.')
+    top_f, top_s = next(iter(mix.items()), (None, 0))
+    if top_s > DISPLAY_FAMILY_MAX:
+        fails.append(f"One family is {top_s:.0%} of all effect time across the display ({top_f}).")
+    if colour['one_colour_share'] > ONE_COLOUR_MAX:
+        fails.append(f"One colour on the whole display in {colour['one_colour_share']:.0%} of lit moments "
+                     f"(limit {ONE_COLOUR_MAX:.0%}). A few colours at a time means a few on the display together; "
+                     f"different sections can hold different colours.")
+    if colour['moments_all_sections_lit'] and colour['sections_same_colour_share'] > SECTIONS_SAME_MAX:
+        fails.append(f"Every street section shows the same colour at the same moment in "
+                     f"{colour['sections_same_colour_share']:.0%} of moments ({', '.join(sections)}).")
+    if streets and street_share < STREET_LEAD_MIN:
+        unused = [g for g, s in street_used.items() if s == 0]
+        fails.append(f"The owner's street groups have effects for {street_share:.0%} of the song; they never lead. "
+                     f"Unused: {', '.join(unused[:12])}{' ...' if len(unused) > 12 else ''}.")
+    if not streets:
+        notes.append('No street groups found in the layout. Ask the owner which groups make up each part of the '
+                     'display and pass --sections.')
+    if plan:
+        leads = json.loads(Path(plan).read_text()).get('leads')
+        if not leads:
+            notes.append('The plan names no "leads" (which sound owns which part of the display). On an '
+                         'instrumental, Step 2 must name them.')
+        else:
+            for ld in leads:
+                g = ld.get('section') or ld.get('group')
+                if g not in L['groups'] and g.split('/', 1)[0] not in L['models']:
+                    fails.append(f"The plan says {ld.get('sound', '?')} leads on {g}, but the layout has no group "
+                                 f"or prop by that name.")
+                elif secs.get(g, 0) == 0 and not any(secs.get(m, 0) for m in expand(L, [g])):
+                    fails.append(f"The plan says {ld.get('sound', '?')} leads on {g}, but {g} has no effects.")
+    notes.append('Not checked here: whether it feels like the music. Watch the render in xLights with the audio at '
+                 'normal speed. If you could not, say so to the owner; never say the feel was checked.')
+    if leaning:
+        notes.append(f"{len(leaning)} of {len(per_row)} rows spend over {ROW_FAMILY_WARN:.0%} of their time on one family ("
+                     + ', '.join(f"{r['row']} {r['top_share']:.0%} {r['top_family']}" for r in leaning[:5])
+                     + "). Fine if the owner's playbook says so; otherwise give them a second look.")
+    return {'rows_judged': len(per_row), 'rows_one_look': len(one_look), 'rows_leaning': len(leaning),
+            'per_row': per_row,
+            'display_family_mix': mix, 'colour': colour, 'sections': {k: len(v) for k, v in sections.items()},
+            'street_groups': street_used, 'street_groups_share': street_share,
+            'fails': fails, 'notes': notes, 'ready': not fails}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('xsq')
+    ap.add_argument('fseq')
+    ap.add_argument('--layout', required=True, help='show folder (xlights_rgbeffects.xml)')
+    ap.add_argument('--networks', help='xlights_networks.xml if not in the show folder')
+    ap.add_argument('--plan', help='the plan JSON; its "leads" are checked')
+    ap.add_argument('--sections', help='JSON {section: [models or groups]} from the owner\'s playbook')
+    ap.add_argument('--json', help='write the report here too')
+    a = ap.parse_args()
+    r = check(a.xsq, a.fseq, a.layout, a.plan, a.sections, a.networks)
+
+    print(f"{Path(a.xsq).name}")
+    print('  effect families across the display: '
+          + ', '.join(f'{f} {s:.0%}' for f, s in list(r['display_family_mix'].items())[:6]))
+    print(f"  rows with one effect family all song: {r['rows_one_look']} of {r['rows_judged']}"
+          f" (over {ROW_FAMILY_WARN:.0%} one family: {r['rows_leaning']})")
+    c = r['colour']
+    print(f"  whole display one colour: {c['one_colour_share']:.0%} of {c['moments_lit']} lit moments")
+    print(f"  street sections all the same colour: {c['sections_same_colour_share']:.0%} of "
+          f"{c['moments_all_sections_lit']} moments with every section lit ({', '.join(r['sections'])})")
+    used = sorted(((s, g) for g, s in r['street_groups'].items() if s), reverse=True)
+    print(f"  street groups: {len(used)} of {len(r['street_groups'])} used, lit by them {r['street_groups_share']:.0%} of the song"
+          + (' (' + ', '.join(f'{g} {s:.0%}' for s, g in used[:6]) + ' of the song)' if used else ''))
+    print('\nNOT READY TO SHOW:' if r['fails'] else '\nNo sameness found at these limits.')
+    for f in r['fails']:
+        print('  -', f)
+    for n in r['notes']:
+        print('  note:', n)
+    if a.json:
+        Path(a.json).write_text(json.dumps(r, indent=1))
+    sys.exit(1 if r['fails'] else 0)
+
+
+if __name__ == '__main__':
+    main()

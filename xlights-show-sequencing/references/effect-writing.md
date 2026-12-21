@@ -52,6 +52,8 @@ A plan is JSON. Paths are relative to the plan file.
   "palettes": {"main": ["#FF0000", "#00FF00"], "accent": ["#FFFFFF"]},
   "allowed_colors": ["#FF0000", "#00FF00", "#0000FF", "#FFFFFF", "#FFB000"],
   "timing": [{"name": "Beats", "file": "analysis/beats.txt"}],
+  "leads": [{"sound": "lead melody", "section": "<left section group>"},
+            {"sound": "bass hits", "section": "<garage group>"}],
   "effects": [
     {"target": "<windows group>", "start": 12.0, "end": 19.6, "effect": "Marquee",
      "colors": "main", "params": {"band": 4, "skip": 3, "speed": 8}, "stagger": 0.12, "follow_music": true},
