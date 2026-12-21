@@ -213,6 +213,9 @@ def check_setting(entry, effect, key, value):
         return (f'{effect} has no setting {key}; xLights would ignore it'
                 + (f' (did you mean {", ".join(near)}?)' if near else ''))
     v = str(value)
+    if re.search(r'<[^<>]+>', v):
+        return (f'{key}="{v}" is a recipe blank: put in the owner\'s own name for it (their timing track or '
+                f'prop, as it appears in xLights)')
     if v.startswith('Active='):
         return None                     # a value curve
     if s.get('choices') and v not in s['choices']:
@@ -225,6 +228,24 @@ def check_setting(entry, effect, key, value):
         if not s['min'] <= f <= s['max']:
             return f'{key}={v} is outside xLights\' range {s["min"]} to {s["max"]}'
     return None
+
+
+def ramp_setting(entry, effect, key, a, b):
+    """A plan value "ramp A B": the setting moves from A to B across the effect (an xLights Ramp value
+    curve, stored in real values). Only whole-number settings that xLights lets follow a curve."""
+    s = entry['settings'].get(key)
+    if not s:
+        return f'{effect} has no setting {key}', {}
+    if not s.get('value_curve'):
+        return f'{key} cannot follow a value curve in xLights, so it cannot ramp', {}
+    lo, hi = s.get('min'), s.get('max')
+    if lo is None or hi is None or isinstance(lo, float) or isinstance(hi, float):
+        return f'{key} is a decimal setting; ramp only whole-number settings (sliders)', {}
+    if not (lo <= a <= hi and lo <= b <= hi):
+        return f'{key} ramp {a:g} to {b:g} is outside xLights\' range {lo} to {hi}', {}
+    name = short_name(key)
+    return None, {key: fmt(int(a)), f'E_VALUECURVE_{name}': f'Active=TRUE|Id=ID_VALUECURVE_{name}|Type=Ramp|'
+                  f'Min={lo:.2f}|Max={hi:.2f}|P1={a:.2f}|P2={b:.2f}|RV=TRUE|'}
 
 
 def show_effects(name=None):
@@ -660,6 +681,14 @@ class Plan:
                 self.errors.append(f'{where}: unknown parameter "{k}" for {kind} (known: {", ".join(known)}; '
                                    f'"xsq_tool.py effects \\"{cat_name or kind}\\"" shows each with its range)')
                 continue
+            ramp = re.fullmatch(r'\s*ramp\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*', str(v), re.I)
+            if ramp and entry:
+                problem, extra = ramp_setting(entry, cat_name, key, float(ramp.group(1)), float(ramp.group(2)))
+                if problem:
+                    self.errors.append(f'{where}: {problem}')
+                else:
+                    base.update(extra)
+                continue
             problem = check_setting(entry, cat_name, key, v)
             if problem:
                 self.errors.append(f'{where}: {problem}')
@@ -843,11 +872,18 @@ class Plan:
     def trap_checks(self, where, kind, name, spec, colors, a_ms, b_ms):
         m = self.models.get(name)
         params = spec.get('params') or {}
-        if m and m.get('one_row') and kind == 'Fill' and str(params.get('direction', 'Up')).lower() in ('up', 'down'):
-            self.notes.append(f'TRAP {where}: Fill {params.get("direction", "Up")} on one-row prop "{name}" renders '
+
+        def direction(effect, default):
+            # the preset name, the short name or the raw key, whichever the plan used
+            for k in ('direction', f'{effect}_Direction', f'E_CHOICE_{effect}_Direction'):
+                if k in params:
+                    return str(params[k])
+            return default
+        if m and m.get('one_row') and kind == 'Fill' and direction('Fill', 'Up').lower() in ('up', 'down'):
+            self.notes.append(f'TRAP {where}: Fill {direction("Fill", "Up")} on one-row prop "{name}" renders '
                               f'nothing; use Left/Right, or a Single Strand')
-        if kind == 'Bars' and m and m.get('one_row') and str(params.get('direction', 'up')).lower() in ('up', 'down'):
-            self.notes.append(f'TRAP {where}: Bars {params.get("direction", "up")} on one-row prop "{name}" '
+        if kind == 'Bars' and m and m.get('one_row') and direction('Bars', 'up').lower() in ('up', 'down'):
+            self.notes.append(f'TRAP {where}: Bars {direction("Bars", "up")} on one-row prop "{name}" '
                               f'shows as one blink; use left/right')
         floor = self.prefs.get('min_moving_pixels')
         if floor and m and m.get('nodes'):
@@ -882,6 +918,7 @@ class Plan:
 # ---------------------------------------------------------------- write
 
 
+SKELETON_VERSION = '2024.01'   # only when the layout names no version; normally the layout's own is used
 SKELETON = '''<?xml version="1.0" encoding="UTF-8"?>
 <xsequence BaseChannel="0" ChanCtrlBasic="0" ChanCtrlColor="0" FixedPointTiming="1" ModelBlending="true">
   <head><version>2024.01</version><author/><author-email/><author-website/><song/><artist/><album/><MusicURL/>
@@ -889,6 +926,30 @@ SKELETON = '''<?xml version="1.0" encoding="UTF-8"?>
   <sequenceDuration>0</sequenceDuration><imageDir/></head>
   <ColorPalettes/><EffectDB/><DataLayers/><DisplayElements/><ElementEffects/><TimingTags/>
 </xsequence>'''
+
+
+def version_key(v):
+    return tuple(int(x) for x in re.findall(r'\d+', str(v))[:3]) or (0,)
+
+
+def layout_version(show):
+    """The xLights version that last saved the owner's layout (its models' SourceVersion), or None.
+    A new sequence is stamped with it: xLights rewrites settings of effects in a sequence that claims an
+    older version (Fan, Galaxy and Shockwave lose Scale to Buffer before 2025.04), so stamping an old
+    version makes recipes render differently from what they say."""
+    try:
+        root = ET.parse(Path(show) / 'xlights_rgbeffects.xml').getroot()
+    except (ET.ParseError, OSError):
+        return None
+    vs = [m.get('SourceVersion') for m in root.iter('model') if m.get('SourceVersion')]
+    vs += [root.get('version')] if root.get('version') else []
+    return max(vs, key=version_key) if vs else None
+
+
+# effects whose settings xLights rewrites when the sequence's version is older (from the xLights source)
+VERSION_RULES = {'Fan': ('2025.04', 'Scale to Buffer is turned off'),
+                 'Galaxy': ('2025.04', 'Scale to Buffer is turned off'),
+                 'Shockwave': ('2025.04', 'Scale to Buffer is turned off')}
 
 
 def layer_assign(new, existing_layers):
@@ -914,6 +975,17 @@ def layer_assign(new, existing_layers):
 def build(plan_path, check_only=False, force=False):
     P = Plan(plan_path)
     P.run()
+    if P.base:
+        P.seq_version = ET.parse(P.base).getroot().findtext('head/version') or ''
+    else:
+        P.seq_version = max(layout_version(P.show) or '', SKELETON_VERSION, key=version_key)
+    for kind, (since, what) in VERSION_RULES.items():
+        if version_key(P.seq_version) < version_key(since) and any(
+                str(e.get('effect', '')).lower() == kind.lower() for e in P.p.get('effects', [])):
+            P.notes.append(f'{kind}: the sequence is marked as made by xLights {P.seq_version}, so xLights opens '
+                           f'it with {what} on every {kind} effect (it does that below {since}); radius and size '
+                           f'settings then count pixels, not percent of the prop. Re-save the base in a newer xLights '
+                           f'first, or size them in pixels')
     P.notes, P.errors = list(dict.fromkeys(P.notes)), list(dict.fromkeys(P.errors))
     for n in P.notes:
         print('note:', n)
@@ -955,6 +1027,8 @@ def build(plan_path, check_only=False, force=False):
     tree = ET.parse(P.base) if P.base else ET.ElementTree(ET.fromstring(SKELETON))
     root = tree.getroot()
     head = root.find('head')
+    if not P.base and version_key(P.seq_version) > version_key(head.findtext('version')):
+        head.find('version').text = P.seq_version
     for key, val in (('sequenceTiming', f'{P.frame_ms} ms'), ('sequenceDuration', f'{P.duration:.3f}'.rstrip('0').rstrip('.')),
                      ('mediaFile', str(P.rel(P.p['media']).resolve()) if P.p.get('media') else None),
                      ('sequenceType', 'Animation' if not P.base and not P.p.get('media') else None),

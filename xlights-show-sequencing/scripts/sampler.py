@@ -209,8 +209,12 @@ def grid_of(attrs, nodes):
             cols = max(c for c, _ in pos.values()) + 1
             rows = max(r_ for _, r_ in pos.values()) + 1
             return cols, rows, [pos.get(i, (0, 0)) for i in range(nodes)]
-    p1, p2 = int(attrs.get('parm1') or 1), int(attrs.get('parm2') or 1)
-    p3 = max(1, min(int(attrs.get('parm3') or 1), p2))
+    # xLights 2026 writes NumStrings / NodesPerString / StrandsPerString; older files parm1 / parm2 / parm3
+    p1 = int(attrs.get('NumStrings') or attrs.get('parm1') or 1)
+    p2 = int(attrs.get('NodesPerString') or attrs.get('parm2') or 1)
+    p3 = max(1, min(int(attrs.get('StrandsPerString') or attrs.get('parm3') or 1), p2))
+    if 'matrix' in t and 'horiz' not in t and 'vert' not in t and (attrs.get('StrandDir') or '').lower() == 'horizontal':
+        t += ' horiz'                    # a 2026 "Matrix" laid on its side
     if ('tree' in t or 'matrix' in t) and p1 * p2 >= nodes * 0.9 and p1 * p3 > 1:
         # as MatrixModel.cpp: strands = strings x strands per string, each strand parm2/parm3 pixels, nodes in
         # strand order, folding back and forth within a string. A Horiz Matrix is the same grid on its side.

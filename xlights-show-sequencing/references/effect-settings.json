@@ -732,11 +732,11 @@
      "prop": "mega tree",
      "settings": {
       "E_CHOICE_Fill_Direction": "Up",
-      "E_SLIDER_Fill_Position": 100,
+      "E_SLIDER_Fill_Position": "ramp 0 100",
       "E_CHECKBOX_Fill_Color_Time": 0,
       "E_CHECKBOX_Fill_Wrap": 1
      },
-     "why": "Add a 0 to 100 ramp value curve on Position so the tree fills bottom to top exactly on the build and is full on the drop."
+     "why": "Position ramps 0 to 100 across the effect, so the tree fills bottom to top exactly on the build and is full on the drop. Start and end the effect on the build's bar lines."
     },
     {
      "moment": "chorus downbeat hit, one beat long",
@@ -757,9 +757,10 @@
       "E_CHECKBOX_Fill_Color_Time": 1,
       "E_SLIDER_Fill_Band_Size": 3,
       "E_SLIDER_Fill_Skip_Size": 2,
-      "E_CHECKBOX_Fill_Wrap": 1
+      "E_CHECKBOX_Fill_Wrap": 1,
+      "E_SLIDER_Fill_Offset": "ramp 0 100"
      },
-     "why": "Palette stripes with black gaps; add a ramp value curve on Offset so the stripes climb continuously."
+     "why": "Palette stripes with black gaps; Offset ramps 0 to 100 so the stripes climb continuously."
     }
    ],
    "traps": [
@@ -1083,7 +1084,8 @@
       "E_CHECKBOX_Fade": 1,
       "E_SLIDER_BaseWaveFactor": 10,
       "E_SLIDER_StringWaveFactor": 20,
-      "E_SLIDER_MaxFrets": 19
+      "E_SLIDER_MaxFrets": 19,
+      "E_CHOICE_Guitar_MIDITrack_APPLYLAST": "<the owner's note track for the guitar part>"
      },
      "why": "Vibrating strings over a visible neck sell the guitar; set E_CHOICE_Guitar_MIDITrack_APPLYLAST to the owner's note track for that instrument."
     },
@@ -1095,7 +1097,8 @@
       "E_CHOICE_StringAppearance": "On",
       "E_CHECKBOX_Collapse": 1,
       "E_SLIDER_MaxFrets": 12,
-      "E_CHECKBOX_ShowStrings": 0
+      "E_CHECKBOX_ShowStrings": 0,
+      "E_CHOICE_Guitar_MIDITrack_APPLYLAST": "<the owner's note track for the bass part>"
      },
      "why": "Four thick lanes that thin out as each note decays follow the bass; needs a note track of the bass part."
     }
@@ -1915,7 +1918,8 @@
       "E_SPINCTRL_Piano_StartMIDI": 48,
       "E_SPINCTRL_Piano_EndMIDI": 84,
       "E_CHECKBOX_Piano_ShowSharps": 1,
-      "E_SLIDER_Piano_Scale": 100
+      "E_SLIDER_Piano_Scale": 100,
+      "E_CHOICE_Piano_MIDITrack_APPLYLAST": "<the owner's note track>"
      },
      "why": "Three octaves around middle C looks like a real keyboard; set the notes track in the Track choice."
     },
@@ -1927,7 +1931,8 @@
       "E_SPINCTRL_Piano_StartMIDI": 60,
       "E_SPINCTRL_Piano_EndMIDI": 72,
       "E_CHECKBOX_Piano_FadeNotes": 1,
-      "E_CHECKBOX_Piano_ShowSharps": 1
+      "E_CHECKBOX_Piano_ShowSharps": 1,
+      "E_CHOICE_Piano_MIDITrack_APPLYLAST": "<the owner's note track>"
      },
      "why": "One octave of bars that fade gives a clear, plucky note display."
     },
@@ -1938,7 +1943,8 @@
       "E_CHOICE_Piano_Type": "Bars",
       "E_SPINCTRL_Piano_StartMIDI": 60,
       "E_SPINCTRL_Piano_EndMIDI": 72,
-      "E_CHECKBOX_Piano_ShowSharps": 0
+      "E_CHECKBOX_Piano_ShowSharps": 0,
+      "E_CHOICE_Piano_MIDITrack_APPLYLAST": "<the owner's note track>"
      },
      "why": "White keys only keeps the bar count low enough for a low-resolution prop (unverified how it reads on an outline)."
     }
@@ -3022,9 +3028,11 @@
      "settings": {
       "E_CHOICE_Text_Dir": "none",
       "E_TEXTCTRL_Text_Speed": 10,
-      "E_CHOICE_Text_Effect": "normal"
+      "E_CHOICE_Text_Effect": "normal",
+      "E_CHOICE_Text_LyricTrack": "<the owner's lyric track> - Words",
+      "E_TEXTCTRL_Text": ""
      },
-     "why": "Leave E_TEXTCTRL_Text empty and set E_CHOICE_Text_LyricTrack to '<owner's lyric track> - Words' so each word appears as it's sung."
+     "why": "Leave the text empty and point Lyric Track at the owner's lyric track (phrase and word layers, from xLights' lyric import) so each word appears as it's sung."
     },
     {
      "moment": "chorus title words",
@@ -3055,7 +3063,8 @@
     "Without No Repeat or C, scrolling text loops, which can be distracting over a short effect.",
     "End X/Y do nothing unless Movement is vector.",
     "Rotated text (rotate up/down 45 or 90) is drawn by a separate routine: it uses only palette colour 1, ignores C and No Repeat, ignores Start X when static, and wavey, left-right and up-down fall back to static.",
-    "On anything but a matrix of enough height the letters are unreadable; small fonts on low-resolution props smear."
+    "On anything but a matrix of enough height the letters are unreadable; small fonts on low-resolution props smear.",
+    "Lyric Track only reads a real xLights lyric track, one with phrase and word layers (made by xLights' lyric import or Papagayo); a single-layer label track shows nothing. Name it as xLights lists it: \"<track> - Phrases\" or \"<track> - Words\" (TextEffect.cpp)."
    ]
   },
   "Tree": {

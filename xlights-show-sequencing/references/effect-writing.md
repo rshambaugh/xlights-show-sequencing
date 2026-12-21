@@ -93,7 +93,7 @@ Each effect:
 | `cycle_targets` | with `at`: a list of targets used in turn, hit after hit (travel between sections) |
 | `cycle_colors` | with `at`: colour lists used in turn |
 | `effect` | xLights effect name: On, Bars, Marquee, Single Strand, Curtain, Wave, Pinwheel, Fan, Spirals, Shockwave, Ripple, Butterfly, Twinkle, Color Wash, Fill, Meteors, Galaxy, Shimmer, Garlands, Plasma, Fire, Snowflakes, Fireworks, Strobe, Lines, Off; any other effect with `settings` |
-| `params` | settings for any of xLights' 56 effects: preset shortcuts, a setting's short name or panel label, or raw keys (`E_...`, `T_...`, `B_...`). `xsq_tool.py effects "Name"` lists them with ranges and choices; the builder refuses names and values xLights would ignore. Settings not given use xLights' own defaults |
+| `params` | settings for any of xLights' 56 effects: preset shortcuts, a setting's short name or panel label, or raw keys (`E_...`, `T_...`, `B_...`). `xsq_tool.py effects "Name"` lists them with ranges and choices; the builder refuses names and values xLights would ignore. Settings not given use xLights' own defaults. `"ramp A B"` moves a whole-number setting from A to B across the effect (an xLights value curve), e.g. `"Fill_Position": "ramp 0 100"`. A recipe value in angle brackets (`"<the owner's note track>"`) is a blank: put in the owner's own track or prop name; the builder refuses it as is |
 | `settings` | a full settings string copied from `dump --settings`; `params` then adjust it |
 | `colors` | `#RRGGBB` list or a palette name (up to 8) |
 | `brightness` | percent, default 100 |

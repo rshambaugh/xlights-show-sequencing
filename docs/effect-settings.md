@@ -393,9 +393,9 @@ The prop fills with colour from one edge, like liquid rising in a glass. On its 
 - **Fill_Wrap**: On (default): when Offset is set, the fill starts at the offset and wraps round past the far edge back to the start side. Off: it only fills from the offset to the far edge.
 
 Recipes:
-- build into a drop (last bar before it) on mega tree: Fill_Direction=Up, Fill_Position=100, Fill_Color_Time=0, Fill_Wrap=1. Add a 0 to 100 ramp value curve on Position so the tree fills bottom to top exactly on the build and is full on the drop.
+- build into a drop (last bar before it) on mega tree: Fill_Direction=Up, Fill_Position=ramp 0 100, Fill_Color_Time=0, Fill_Wrap=1. Position ramps 0 to 100 across the effect, so the tree fills bottom to top exactly on the build and is full on the drop. Start and end the effect on the build's bar lines.
 - chorus downbeat hit, one beat long on roofline: Fill_Direction=Right, Fill_Position=100, Fill_Color_Time=0. A static full fill with a two-colour palette is a solid gradient flash across the house line on the hit.
-- steady groove verse on matrix or window outline: Fill_Direction=Up, Fill_Position=100, Fill_Color_Time=1, Fill_Band_Size=3, Fill_Skip_Size=2, Fill_Wrap=1. Palette stripes with black gaps; add a ramp value curve on Offset so the stripes climb continuously.
+- steady groove verse on matrix or window outline: Fill_Direction=Up, Fill_Position=100, Fill_Color_Time=1, Fill_Band_Size=3, Fill_Skip_Size=2, Fill_Wrap=1, Fill_Offset=ramp 0 100. Palette stripes with black gaps; Offset ramps 0 to 100 so the stripes climb continuously.
 
 Traps:
 - With default settings and no value curve, Fill is just a solid block of colour that never moves.
@@ -544,8 +544,8 @@ Horizontal string lanes light up, as a solid bar or a vibrating wave, when notes
 - **VaryWaveLengthOnFret**: In Wave mode, each fret changes the wavelength a little (0.3 per fret) so notes along the neck look different.
 
 Recipes:
-- guitar solo or riff on matrix: Guitar_Type=Guitar, StringAppearance=Wave, ShowStrings=1, Fade=1, BaseWaveFactor=10, StringWaveFactor=20, MaxFrets=19. Vibrating strings over a visible neck sell the guitar; set E_CHOICE_Guitar_MIDITrack_APPLYLAST to the owner's note track for that instrument.
-- bass line in a verse on matrix or a stacked group of horizontal lines: Guitar_Type=Bass Guitar, StringAppearance=On, Collapse=1, MaxFrets=12, ShowStrings=0. Four thick lanes that thin out as each note decays follow the bass; needs a note track of the bass part.
+- guitar solo or riff on matrix: Guitar_Type=Guitar, StringAppearance=Wave, ShowStrings=1, Fade=1, BaseWaveFactor=10, StringWaveFactor=20, MaxFrets=19, Guitar_MIDITrack_APPLYLAST=<the owner's note track for the guitar part>. Vibrating strings over a visible neck sell the guitar; set E_CHOICE_Guitar_MIDITrack_APPLYLAST to the owner's note track for that instrument.
+- bass line in a verse on matrix or a stacked group of horizontal lines: Guitar_Type=Bass Guitar, StringAppearance=On, Collapse=1, MaxFrets=12, ShowStrings=0, Guitar_MIDITrack_APPLYLAST=<the owner's note track for the bass part>. Four thick lanes that thin out as each note decays follow the bass; needs a note track of the bass part.
 
 Traps:
 - It needs a timing track with note, chord or string/fret labels; a plain beat track with empty labels draws nothing.
@@ -920,9 +920,9 @@ A piano keyboard (or a row of bars) across the prop whose keys light up as notes
 - **Piano_XOffset** (0 to 100): Shifts the keyboard right by a percent of the width.
 
 Recipes:
-- piano or keyboard solo on matrix: Piano_Type=True Piano, Piano_StartMIDI=48, Piano_EndMIDI=84, Piano_ShowSharps=1, Piano_Scale=100. Three octaves around middle C looks like a real keyboard; set the notes track in the Track choice.
-- plucked melody or bells on matrix: Piano_Type=Bars, Piano_StartMIDI=60, Piano_EndMIDI=72, Piano_FadeNotes=1, Piano_ShowSharps=1. One octave of bars that fade gives a clear, plucky note display.
-- simple melody on a small prop on window outline: Piano_Type=Bars, Piano_StartMIDI=60, Piano_EndMIDI=72, Piano_ShowSharps=0. White keys only keeps the bar count low enough for a low-resolution prop (unverified how it reads on an outline).
+- piano or keyboard solo on matrix: Piano_Type=True Piano, Piano_StartMIDI=48, Piano_EndMIDI=84, Piano_ShowSharps=1, Piano_Scale=100, Piano_MIDITrack_APPLYLAST=<the owner's note track>. Three octaves around middle C looks like a real keyboard; set the notes track in the Track choice.
+- plucked melody or bells on matrix: Piano_Type=Bars, Piano_StartMIDI=60, Piano_EndMIDI=72, Piano_FadeNotes=1, Piano_ShowSharps=1, Piano_MIDITrack_APPLYLAST=<the owner's note track>. One octave of bars that fade gives a clear, plucky note display.
+- simple melody on a small prop on window outline: Piano_Type=Bars, Piano_StartMIDI=60, Piano_EndMIDI=72, Piano_ShowSharps=0, Piano_MIDITrack_APPLYLAST=<the owner's note track>. White keys only keeps the bar count low enough for a low-resolution prop (unverified how it reads on an outline).
 
 Traps:
 - With no notes timing track chosen, xLights reports an error and no keys ever light.
@@ -1424,7 +1424,7 @@ Words or numbers drawn in a font on the prop, static or scrolling, bouncing, fli
 
 Recipes:
 - greeting between songs or over an intro on matrix: Text=Merry Christmas, Text_Dir=left, Text_Speed=10, Text_Effect=normal, TextNoRepeat=0, CHOICE_Text_Font=Use OS Fonts. A classic scrolling message; check the font height fits the matrix.
-- sung lyrics on matrix: Text_Dir=none, Text_Speed=10, Text_Effect=normal. Leave E_TEXTCTRL_Text empty and set E_CHOICE_Text_LyricTrack to '<owner's lyric track> - Words' so each word appears as it's sung.
+- sung lyrics on matrix: Text_Dir=none, Text_Speed=10, Text_Effect=normal, Text_LyricTrack=<the owner's lyric track> - Words, Text=. Leave the text empty and point Lyric Track at the owner's lyric track (phrase and word layers, from xLights' lyric import) so each word appears as it's sung.
 - chorus title words on matrix: Text=JOY TO THE WORLD, Text_Dir=word-flip, Text_Speed=2, Text_Color_PerWord=1. One word at a time, twice through over the effect, each word a new colour.
 - pre-show countdown on matrix: Text=10, Text_Count=seconds, Text_Dir=none. Counts 10 down to 0 once a second; make the effect at least 11 seconds long.
 
@@ -1436,6 +1436,7 @@ Traps:
 - End X/Y do nothing unless Movement is vector.
 - Rotated text (rotate up/down 45 or 90) is drawn by a separate routine: it uses only palette colour 1, ignores C and No Repeat, ignores Start X when static, and wavey, left-right and up-down fall back to static.
 - On anything but a matrix of enough height the letters are unreadable; small fonts on low-resolution props smear.
+- Lyric Track only reads a real xLights lyric track, one with phrase and word layers (made by xLights' lyric import or Papagayo); a single-layer label track shows nothing. Name it as xLights lists it: "<track> - Phrases" or "<track> - Words" (TextEffect.cpp).
 
 ## Tree
 
