@@ -1,0 +1,4897 @@
+{
+ "_about": "Effect settings xLights saves, read from the xLights source by build_effect_catalog.py. What xLights accepts, not when to use it: see effect-guide.md.",
+ "effects": {
+  "Adjust": {
+   "settings": {
+    "E_CHOICE_Action": {
+     "kind": "choice"
+    },
+    "E_SPINCTRL_Count": {
+     "default": 0,
+     "kind": "spinctrl",
+     "max": 10000,
+     "min": 0
+    },
+    "E_SPINCTRL_NthChannel": {
+     "default": 1,
+     "kind": "spinctrl",
+     "max": 32,
+     "min": 1
+    },
+    "E_SPINCTRL_StartingAt": {
+     "default": 1,
+     "kind": "spinctrl",
+     "max": 100,
+     "min": 1
+    },
+    "E_SPINCTRL_Value1": {
+     "default": 0,
+     "kind": "spinctrl",
+     "max": 255,
+     "min": -255
+    },
+    "E_SPINCTRL_Value2": {
+     "default": 0,
+     "kind": "spinctrl",
+     "max": 255,
+     "min": -255
+    }
+   },
+   "source": "effects/AdjustPanel.cpp"
+  },
+  "Bars": {
+   "settings": {
+    "E_CHECKBOX_Bars_3D": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "3D"
+    },
+    "E_CHECKBOX_Bars_Gradient": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Gradient"
+    },
+    "E_CHECKBOX_Bars_Highlight": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Highlight"
+    },
+    "E_CHECKBOX_Bars_UseFirstColorForHighlight": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Use First Color for Highlight"
+    },
+    "E_CHOICE_Bars_Direction": {
+     "choices": [
+      "up",
+      "down",
+      "expand",
+      "compress",
+      "Left",
+      "Right",
+      "H-expand",
+      "H-compress",
+      "Alternate Up",
+      "Alternate Down",
+      "Alternate Left",
+      "Alternate Right",
+      "Custom Horz",
+      "Custom Vert"
+     ],
+     "default": "up",
+     "kind": "choice",
+     "label": "Direction"
+    },
+    "E_SLIDER_Bars_BarCount": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Palette Rep",
+     "max": 50,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Bars_Center": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Center Point",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Bars_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycles",
+     "max": 50.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/BarsPanel.cpp"
+  },
+  "Butterfly": {
+   "settings": {
+    "E_CHOICE_Butterfly_Colors": {
+     "choices": [
+      "Rainbow",
+      "Palette"
+     ],
+     "default": "Rainbow",
+     "kind": "choice",
+     "label": "Colors"
+    },
+    "E_CHOICE_Butterfly_Direction": {
+     "choices": [
+      "Normal",
+      "Reverse"
+     ],
+     "default": "Normal",
+     "kind": "choice",
+     "label": "Direction"
+    },
+    "E_SLIDER_Butterfly_Chunks": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Bkgrd Chunks",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Butterfly_Skip": {
+     "default": 2,
+     "kind": "slider",
+     "label": "Bkgrd Skip",
+     "max": 10,
+     "min": 2,
+     "value_curve": true
+    },
+    "E_SLIDER_Butterfly_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Butterfly_Style": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Style",
+     "max": 10,
+     "min": 1
+    }
+   },
+   "source": "effects/ButterflyPanel.cpp"
+  },
+  "Candle": {
+   "settings": {
+    "E_CHECKBOX_PerNode": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Per node"
+    },
+    "E_CHECKBOX_UsePalette": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Use Palette"
+    },
+    "E_TEXTCTRL_Candle_FlameAgility": {
+     "default": 2,
+     "kind": "textctrl",
+     "label": "Flame Agility",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Candle_WindBaseline": {
+     "default": 30,
+     "kind": "textctrl",
+     "label": "Wind Baseline",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Candle_WindCalmness": {
+     "default": 2,
+     "kind": "textctrl",
+     "label": "Wind Calmness",
+     "max": 10,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Candle_WindVariability": {
+     "default": 5,
+     "kind": "textctrl",
+     "label": "Wind Variability",
+     "max": 10,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/CandlePanel.cpp"
+  },
+  "Circles": {
+   "settings": {
+    "E_CHECKBOX_Circles_Bounce": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Bounce"
+    },
+    "E_CHECKBOX_Circles_Bubbles": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Bubbles"
+    },
+    "E_CHECKBOX_Circles_Collide": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Collide"
+    },
+    "E_CHECKBOX_Circles_Linear_Fade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Linear Fade"
+    },
+    "E_CHECKBOX_Circles_Plasma": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Plasma"
+    },
+    "E_CHECKBOX_Circles_Radial": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Radial"
+    },
+    "E_CHECKBOX_Circles_Radial_3D": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Radial 3D"
+    },
+    "E_CHECKBOX_Circles_Random_m": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Random Motion"
+    },
+    "E_SLIDER_Circles_Count": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Number of Circles",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Circles_Size": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Size",
+     "max": 20,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Circles_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 30,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Circles_XC": {
+     "default": 0,
+     "kind": "slider",
+     "max": 50,
+     "min": -50,
+     "value_curve": true
+    },
+    "E_SLIDER_Circles_YC": {
+     "default": 0,
+     "kind": "slider",
+     "max": 50,
+     "min": -50,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Circles_XC": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Circles_YC": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    }
+   },
+   "source": "effects/CirclesPanel.cpp"
+  },
+  "Color Wash": {
+   "settings": {
+    "E_CHECKBOX_ColorWash_CircularPalette": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Circular Palette"
+    },
+    "E_CHECKBOX_ColorWash_HFade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Horizontal Fade"
+    },
+    "E_CHECKBOX_ColorWash_ReverseFades": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reverse Fades"
+    },
+    "E_CHECKBOX_ColorWash_Shimmer": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Shimmer"
+    },
+    "E_CHECKBOX_ColorWash_VFade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Vertical Fade"
+    },
+    "E_TEXTCTRL_ColorWash_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Count",
+     "max": 20.0,
+     "min": 0.1,
+     "value_curve": true
+    }
+   },
+   "source": "effects/ColorWashPanel.cpp"
+  },
+  "Curtain": {
+   "settings": {
+    "E_CHECKBOX_Curtain_Repeat": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Repeat"
+    },
+    "E_CHOICE_Curtain_Edge": {
+     "choices": [
+      "left",
+      "center",
+      "right",
+      "bottom",
+      "middle",
+      "top"
+     ],
+     "default": "left",
+     "kind": "choice",
+     "label": "Curtain Edge"
+    },
+    "E_CHOICE_Curtain_Effect": {
+     "choices": [
+      "open",
+      "close",
+      "open then close",
+      "close then open"
+     ],
+     "default": "open",
+     "kind": "choice",
+     "label": "Effect"
+    },
+    "E_SLIDER_Curtain_Swag": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Swag Width",
+     "max": 10,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Curtain_Speed": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Swag Speed",
+     "max": 10.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/CurtainPanel.cpp"
+  },
+  "DMX": {
+   "settings": {
+    "E_CHECKBOX_INVDMX1": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX10": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX11": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX12": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX13": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX14": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX15": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX16": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX17": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX18": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX19": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX2": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX20": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX21": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX22": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX23": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX24": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX25": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX26": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX27": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX28": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX29": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX3": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX30": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX31": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX32": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX33": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX34": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX35": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX36": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX37": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX38": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX39": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX4": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX40": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX41": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX42": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX43": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX44": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX45": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX46": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX47": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX48": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX5": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX6": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX7": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX8": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_CHECKBOX_INVDMX9": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inv"
+    },
+    "E_SLIDER_DMX1": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 1:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX10": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 10:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX11": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 11:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX12": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 12:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX13": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 13:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX14": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 14:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX15": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 15:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX16": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 16:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX17": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 17:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX18": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 18:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX19": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 19:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX2": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 2:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX20": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 20:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX21": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 21:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX22": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 22:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX23": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 23:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX24": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 24:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX25": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 25:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX26": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 26:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX27": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 27:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX28": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 28:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX29": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 29:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX3": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 3:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX30": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 30:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX31": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 31:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX32": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 32:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX33": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 33:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX34": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 34:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX35": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 35:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX36": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 36:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX37": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 37:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX38": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 38:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX39": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 39:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX4": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 4:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX40": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 40:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX41": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 41:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX42": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 42:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX43": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 43:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX44": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 44:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX45": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 45:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX46": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 46:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX47": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 47:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX48": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 48:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX5": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 5:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX6": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 6:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX7": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 7:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX8": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 8:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_DMX9": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Channel 9:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/DMXPanel.cpp"
+  },
+  "Duplicate": {
+   "settings": {
+    "E_CHECKBOX_Duplicate_Override_Buffer": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Override duplicated Layer settings"
+    },
+    "E_CHECKBOX_Duplicate_Override_Color": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Override duplicated Color settings"
+    },
+    "E_CHECKBOX_Duplicate_Override_Palette": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Override duplicated Palette"
+    },
+    "E_CHECKBOX_Duplicate_Override_Timing": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Override duplicated Layer Blending settings"
+    },
+    "E_CHOICE_Duplicate_Model": {
+     "kind": "choice"
+    },
+    "E_SPINCTRL_Duplicate_Layer": {
+     "default": 1,
+     "kind": "spinctrl",
+     "max": 1000,
+     "min": 1
+    }
+   },
+   "source": "effects/DuplicatePanel.cpp"
+  },
+  "Faces": {
+   "settings": {
+    "E_CHECKBOX_Faces_Fade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fade during lead in/out"
+    },
+    "E_CHECKBOX_Faces_Outline": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Show outline"
+    },
+    "E_CHECKBOX_Faces_SuppressShimmer": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Suppress shimmer"
+    },
+    "E_CHECKBOX_Faces_SuppressWhenNotSinging": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Suppress when not singing"
+    },
+    "E_CHECKBOX_Faces_TransparentBlack": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Transparent Black"
+    },
+    "E_CHOICE_Faces_EyeBlinkDuration": {
+     "choices": [
+      "Short",
+      "Normal",
+      "Long",
+      "Longer"
+     ],
+     "default": "Normal",
+     "kind": "choice"
+    },
+    "E_CHOICE_Faces_EyeBlinkFrequency": {
+     "choices": [
+      "Slowest",
+      "Slow",
+      "Normal",
+      "Fast",
+      "Fastest"
+     ],
+     "default": "Normal",
+     "kind": "choice"
+    },
+    "E_CHOICE_Faces_Eyes": {
+     "choices": [
+      "Open",
+      "Closed",
+      "Auto",
+      "(off)"
+     ],
+     "default": "Auto",
+     "kind": "choice",
+     "label": "Eyes"
+    },
+    "E_CHOICE_Faces_FaceDefinition": {
+     "kind": "choice"
+    },
+    "E_CHOICE_Faces_Phoneme": {
+     "choices": [
+      "AI",
+      "E",
+      "FV",
+      "L",
+      "MBP",
+      "O",
+      "U",
+      "WQ",
+      "etc",
+      "rest",
+      "(off)"
+     ],
+     "default": "AI",
+     "kind": "choice"
+    },
+    "E_CHOICE_Faces_TimingTrack": {
+     "kind": "choice"
+    },
+    "E_CHOICE_Faces_UseState": {
+     "kind": "choice"
+    },
+    "E_SPINCTRL_Faces_LeadFrames": {
+     "default": 0,
+     "kind": "spinctrl",
+     "max": 1000,
+     "min": 0
+    },
+    "E_TEXTCTRL_Faces_TransparentBlack": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 300,
+     "min": 0
+    }
+   },
+   "source": "effects/FacesPanel.cpp"
+  },
+  "Fan": {
+   "settings": {
+    "E_CHECKBOX_Fan_Blend_Edges": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Blend Edges:"
+    },
+    "E_CHECKBOX_Fan_Reverse": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reverse:"
+    },
+    "E_CHECKBOX_Fan_Scale": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Scale to Buffer:"
+    },
+    "E_NOTEBOOK_Fan": {
+     "choices": [
+      "Position",
+      "Blades",
+      "Options"
+     ],
+     "default": "Position",
+     "kind": "notebook"
+    },
+    "E_SLIDER_Fan_Accel": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Acceleration:",
+     "max": 10,
+     "min": -10,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Blade_Angle": {
+     "default": 90,
+     "kind": "slider",
+     "label": "Angle:",
+     "max": 360,
+     "min": -360,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Blade_Width": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Width:",
+     "max": 100,
+     "min": 5,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_CenterX": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center X:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_CenterY": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center Y:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Duration": {
+     "default": 80,
+     "kind": "slider",
+     "label": "Duration:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Element_Width": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Width:",
+     "max": 100,
+     "min": 5,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_End_Radius": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Radius2:",
+     "max": 2500,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Num_Blades": {
+     "default": 3,
+     "kind": "slider",
+     "label": "# Blades:",
+     "max": 16,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Num_Elements": {
+     "default": 1,
+     "kind": "slider",
+     "label": "# Elements:",
+     "max": 4,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Revolutions": {
+     "default": 720,
+     "kind": "slider",
+     "label": "Rev\\'s:",
+     "max": 3600,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Start_Angle": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Angle:",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fan_Start_Radius": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Radius1:",
+     "max": 2500,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/FanPanel.cpp"
+  },
+  "Fill": {
+   "settings": {
+    "E_CHECKBOX_Fill_Color_Time": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Change Color based on Time"
+    },
+    "E_CHECKBOX_Fill_Offset_In_Pixels": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Offset in Pixels"
+    },
+    "E_CHECKBOX_Fill_Wrap": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Wrap"
+    },
+    "E_CHOICE_Fill_Direction": {
+     "choices": [
+      "Up",
+      "Down",
+      "Left",
+      "Right"
+     ],
+     "default": "Up",
+     "kind": "choice",
+     "label": "Direction:"
+    },
+    "E_SLIDER_Fill_Band_Size": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Band Size:",
+     "max": 250,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fill_Offset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Offset:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fill_Position": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Position:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Fill_Skip_Size": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Skip Size:",
+     "max": 250,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/FillPanel.cpp"
+  },
+  "Fire": {
+   "settings": {
+    "E_CHECKBOX_Fire_GrowWithMusic": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Grow with music"
+    },
+    "E_CHOICE_Fire_Location": {
+     "choices": [
+      "Bottom",
+      "Top",
+      "Left",
+      "Right"
+     ],
+     "default": "Bottom",
+     "kind": "choice",
+     "label": "Location"
+    },
+    "E_SLIDER_Fire_Height": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Height",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fire_HueShift": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Hue Shift",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Fire_GrowthCycles": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Growth Cycles",
+     "max": 20.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/FirePanel.cpp"
+  },
+  "Fireworks": {
+   "settings": {
+    "E_CHECKBOX_FIRETIMING": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fire with timing track"
+    },
+    "E_CHECKBOX_Fireworks_Gravity": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Gravity"
+    },
+    "E_CHECKBOX_Fireworks_HoldColour": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Hold color"
+    },
+    "E_CHECKBOX_Fireworks_UseMusic": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fire with music"
+    },
+    "E_CHOICE_FIRETIMINGTRACK": {
+     "kind": "choice",
+     "label": "Timing Track"
+    },
+    "E_SLIDER_Fireworks_Count": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Particles in Explosion",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_Explosions": {
+     "default": 16,
+     "kind": "slider",
+     "label": "Number of Explosions",
+     "max": 50,
+     "min": 1
+    },
+    "E_SLIDER_Fireworks_Fade": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Particle Fade",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_Sensitivity": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Trigger level",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Fireworks_Velocity": {
+     "default": 2,
+     "kind": "slider",
+     "label": "Velocity of Particles",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_XLocation": {
+     "default": -1,
+     "kind": "slider",
+     "max": 100,
+     "min": -1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_XVelocity": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_YLocation": {
+     "default": -1,
+     "kind": "slider",
+     "max": 100,
+     "min": -1,
+     "value_curve": true
+    },
+    "E_SLIDER_Fireworks_YVelocity": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Fireworks_XLocation": {
+     "default": -1,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Fireworks_XVelocity": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Fireworks_YLocation": {
+     "default": -1,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Fireworks_YVelocity": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    }
+   },
+   "source": "effects/FireworksPanel.cpp"
+  },
+  "Galaxy": {
+   "settings": {
+    "E_CHECKBOX_Galaxy_Blend_Edges": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Blend Edges:"
+    },
+    "E_CHECKBOX_Galaxy_Inward": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Inward:"
+    },
+    "E_CHECKBOX_Galaxy_Reverse": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reverse:"
+    },
+    "E_CHECKBOX_Galaxy_Scale": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Scale To Buffer:"
+    },
+    "E_NOTEBOOK_Galaxy": {
+     "choices": [
+      "Start",
+      "End",
+      "Options"
+     ],
+     "default": "Start",
+     "kind": "notebook"
+    },
+    "E_SLIDER_Galaxy_Accel": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Acceleration:",
+     "max": 10,
+     "min": -10,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_CenterX": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center X:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_CenterY": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center Y:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_Duration": {
+     "default": 20,
+     "kind": "slider",
+     "label": "Head Duration:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_End_Radius": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Radius:",
+     "max": 250,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_End_Width": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Width:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_Revolutions": {
+     "default": 1440,
+     "kind": "slider",
+     "label": "Rev\\'s:",
+     "max": 3600,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_Start_Angle": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Angle:",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_Start_Radius": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Radius:",
+     "max": 250,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Galaxy_Start_Width": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Width:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/GalaxyPanel.cpp"
+  },
+  "Garlands": {
+   "settings": {
+    "E_CHOICE_Garlands_Direction": {
+     "choices": [
+      "Up",
+      "Down",
+      "Left",
+      "Right",
+      "Up then Down",
+      "Down then Up",
+      "Left then Right",
+      "Right then Left"
+     ],
+     "default": "Up",
+     "kind": "choice"
+    },
+    "E_SLIDER_Garlands_Spacing": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Spacing",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Garlands_Type": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Garland Type",
+     "max": 4,
+     "min": 0
+    },
+    "E_TEXTCTRL_Garlands_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycles",
+     "max": 20.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/GarlandsPanel.cpp"
+  },
+  "Glediator": {
+   "settings": {
+    "E_CHOICE_Glediator_DurationTreatment": {
+     "choices": [
+      "Normal",
+      "Loop",
+      "Slow/Accelerate"
+     ],
+     "default": "Normal",
+     "kind": "choice",
+     "label": "Duration Treatment:"
+    },
+    "E_FILEPICKERCTRL_Glediator_Filename": {
+     "kind": "filepickerctrl"
+    }
+   },
+   "source": "effects/GlediatorPanel.cpp"
+  },
+  "Guitar": {
+   "settings": {
+    "E_CHECKBOX_Collapse": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Collapse"
+    },
+    "E_CHECKBOX_Fade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fade"
+    },
+    "E_CHECKBOX_ShowStrings": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Show Strings"
+    },
+    "E_CHECKBOX_VaryWaveLengthOnFret": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Vary Wavelength By Fret"
+    },
+    "E_CHOICE_Guitar_MIDITrack_APPLYLAST": {
+     "kind": "choice",
+     "label": "Track"
+    },
+    "E_CHOICE_Guitar_Type": {
+     "choices": [
+      "Guitar",
+      "Bass Guitar",
+      "Banjo",
+      "Violin"
+     ],
+     "default": "Guitar",
+     "kind": "choice",
+     "label": "Type"
+    },
+    "E_CHOICE_StringAppearance": {
+     "choices": [
+      "On",
+      "Wave"
+     ],
+     "default": "On",
+     "kind": "choice"
+    },
+    "E_SLIDER_BaseWaveFactor": {
+     "default": 10,
+     "kind": "slider",
+     "max": 100,
+     "min": 1
+    },
+    "E_SLIDER_MaxFrets": {
+     "default": 19,
+     "kind": "slider",
+     "max": 30,
+     "min": 8
+    },
+    "E_SLIDER_StringWaveFactor": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": 0
+    }
+   },
+   "source": "effects/GuitarPanel.cpp"
+  },
+  "Kaleidoscope": {
+   "settings": {
+    "E_CHOICE_Kaleidoscope_Type": {
+     "choices": [
+      "Triangle",
+      "Square",
+      "Hexagon"
+     ],
+     "default": "Triangle",
+     "kind": "choice"
+    },
+    "E_SLIDER_Kaleidoscope_Rotation": {
+     "default": 0,
+     "kind": "slider",
+     "max": 359,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Kaleidoscope_Size": {
+     "default": 5,
+     "kind": "slider",
+     "max": 100,
+     "min": 2,
+     "value_curve": true
+    },
+    "E_SLIDER_Kaleidoscope_X": {
+     "default": 50,
+     "kind": "slider",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Kaleidoscope_Y": {
+     "default": 50,
+     "kind": "slider",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/KaleidoscopePanel.cpp"
+  },
+  "Life": {
+   "settings": {
+    "E_SLIDER_Life_Count": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Cells to start",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Life_Seed": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Type",
+     "max": 4,
+     "min": 0
+    },
+    "E_SLIDER_Life_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 30,
+     "min": 1
+    }
+   },
+   "source": "effects/LifePanel.cpp"
+  },
+  "Lightning": {
+   "settings": {
+    "E_CHECKBOX_ForkedLightning": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Yes"
+    },
+    "E_CHOICE_Lightning_Direction": {
+     "choices": [
+      "Up",
+      "Down"
+     ],
+     "default": "Up",
+     "kind": "choice",
+     "label": "Direction"
+    },
+    "E_SLIDER_Lightning_BOTX": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X Movement",
+     "max": 50,
+     "min": -50
+    },
+    "E_SLIDER_Lightning_TopX": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Top X Location",
+     "max": 50,
+     "min": -50,
+     "value_curve": true
+    },
+    "E_SLIDER_Lightning_TopY": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Top Y Location",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Lightning_WIDTH": {
+     "default": 1,
+     "kind": "slider",
+     "max": 7,
+     "min": 1
+    },
+    "E_SLIDER_Number_Bolts": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Number of Segments",
+     "max": 50,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Number_Segments": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Width of Bolt",
+     "max": 20,
+     "min": 1,
+     "value_curve": true
+    }
+   },
+   "source": "effects/LightningPanel.cpp"
+  },
+  "Lines": {
+   "settings": {
+    "E_CHECKBOX_Lines_FadeTrails": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Fade Trails"
+    },
+    "E_SLIDER_Lines_Objects": {
+     "default": 2,
+     "kind": "slider",
+     "max": 20,
+     "min": 1
+    },
+    "E_SLIDER_Lines_Segments": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Points",
+     "max": 6,
+     "min": 2
+    },
+    "E_SLIDER_Lines_Speed": {
+     "default": 1,
+     "kind": "slider",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Lines_Thickness": {
+     "default": 1,
+     "kind": "slider",
+     "max": 10,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Lines_Trails": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Trails",
+     "max": 10,
+     "min": 0
+    }
+   },
+   "source": "effects/LinesPanel.cpp"
+  },
+  "Liquid": {
+   "settings": {
+    "E_CHECKBOX_BottomBarrier": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Bottom Barrier"
+    },
+    "E_CHECKBOX_Enabled2": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Enabled"
+    },
+    "E_CHECKBOX_Enabled3": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Enabled"
+    },
+    "E_CHECKBOX_Enabled4": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Enabled"
+    },
+    "E_CHECKBOX_FlowMusic1": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Flow Matches Music"
+    },
+    "E_CHECKBOX_FlowMusic2": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Flow Matches Music"
+    },
+    "E_CHECKBOX_FlowMusic3": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Flow Matches Music"
+    },
+    "E_CHECKBOX_FlowMusic4": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Flow Matches Music"
+    },
+    "E_CHECKBOX_HoldColor": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Hold Particle Color"
+    },
+    "E_CHECKBOX_LeftBarrier": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Left Barrier"
+    },
+    "E_CHECKBOX_MixColors": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Mix Colors"
+    },
+    "E_CHECKBOX_RightBarrier": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Right Barrier"
+    },
+    "E_CHECKBOX_TopBarrier": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Top Barrier"
+    },
+    "E_CHOICE_ParticleType": {
+     "choices": [
+      "Powder",
+      "Elastic",
+      "Spring",
+      "Tensile",
+      "Viscous",
+      "Static Pressure",
+      "Water",
+      "Reactive",
+      "Repulsive"
+     ],
+     "default": "Elastic",
+     "kind": "choice",
+     "label": "Type"
+    },
+    "E_TEXTCTRL_Despeckle": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Despeckle Threshold",
+     "max": 4,
+     "min": 0
+    },
+    "E_TEXTCTRL_Direction1": {
+     "default": 270,
+     "kind": "textctrl",
+     "label": "Direction",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Direction2": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Direction",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Direction3": {
+     "default": 90,
+     "kind": "textctrl",
+     "label": "Direction",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Direction4": {
+     "default": 180,
+     "kind": "textctrl",
+     "label": "Direction",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Flow1": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Flow",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Flow2": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Flow",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Flow3": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Flow",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Flow4": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Flow",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_LifeTime": {
+     "default": 1000,
+     "kind": "textctrl",
+     "label": "Lifetime",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_Gravity": {
+     "default": 10,
+     "kind": "textctrl",
+     "max": 100.0,
+     "min": -100.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_GravityAngle": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_SourceSize1": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Source Size",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_SourceSize2": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_SourceSize3": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Liquid_SourceSize4": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Source Size",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Size": {
+     "default": 500,
+     "kind": "textctrl",
+     "label": "Size",
+     "max": 10000,
+     "min": 1
+    },
+    "E_TEXTCTRL_Velocity1": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Velocity",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Velocity2": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Velocity",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Velocity3": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Velocity",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Velocity4": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Velocity",
+     "max": 1000,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_WarmUpFrames": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Warm Up Frames",
+     "max": 500,
+     "min": 0
+    },
+    "E_TEXTCTRL_X1": {
+     "default": 50,
+     "kind": "textctrl",
+     "label": "X",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_X2": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "X",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_X3": {
+     "default": 50,
+     "kind": "textctrl",
+     "label": "X",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_X4": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "X",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Y1": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Y",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Y2": {
+     "default": 50,
+     "kind": "textctrl",
+     "label": "Y",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Y3": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Y",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Y4": {
+     "default": 50,
+     "kind": "textctrl",
+     "label": "Y",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/LiquidPanel.cpp"
+  },
+  "Marquee": {
+   "settings": {
+    "E_CHECKBOX_Marquee_PixelOffsets": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Offsets In Pixels"
+    },
+    "E_CHECKBOX_Marquee_Reverse": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reverse:"
+    },
+    "E_CHECKBOX_Marquee_WrapX": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Wrap X"
+    },
+    "E_CHECKBOX_Marquee_WrapY": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Wrap Y"
+    },
+    "E_NOTEBOOK_Marquee": {
+     "choices": [
+      "Settings",
+      "Position"
+     ],
+     "default": "Settings",
+     "kind": "notebook"
+    },
+    "E_SLIDER_MarqueeXC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X-axis Center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_MarqueeYC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y-axis Center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Band_Size": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Band Size:",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_ScaleX": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Scale X:",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_ScaleY": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Scale Y:",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Skip_Size": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Skip Size:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Speed": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Speed:",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Stagger": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Stagger:",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Start": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Start Pos:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Marquee_Thickness": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Thickness:",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    }
+   },
+   "source": "effects/MarqueePanel.cpp"
+  },
+  "Meteors": {
+   "settings": {
+    "E_CHECKBOX_FadeWithDistance": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Starfield simulation"
+    },
+    "E_CHECKBOX_Meteors_UseMusic": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Adjust count based on music"
+    },
+    "E_CHOICE_Meteors_Effect": {
+     "choices": [
+      "Down",
+      "Up",
+      "Left",
+      "Right",
+      "Implode",
+      "Explode",
+      "Icicles",
+      "Icicles + bkg"
+     ],
+     "default": "Down",
+     "kind": "choice",
+     "label": "Effect"
+    },
+    "E_CHOICE_Meteors_Type": {
+     "choices": [
+      "Rainbow",
+      "Range",
+      "Palette"
+     ],
+     "default": "Rainbow",
+     "kind": "choice",
+     "label": "Colors"
+    },
+    "E_SLIDER_Meteors_Count": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Count",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Meteors_Length": {
+     "default": 25,
+     "kind": "slider",
+     "label": "Trail Length",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Meteors_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Meteors_Swirl_Intensity": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Swirl Intensity",
+     "max": 20,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Meteors_WamupFrames": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": 0
+    },
+    "E_TEXTCTRL_Meteors_XOffset": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Horizontal Offset",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Meteors_YOffset": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Vertical Offset",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    }
+   },
+   "source": "effects/MeteorsPanel.cpp"
+  },
+  "Morph": {
+   "settings": {
+    "E_CHECKBOX_Morph_AutoRepeat": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Auto Repeat"
+    },
+    "E_CHECKBOX_Morph_End_Link": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Link Points"
+    },
+    "E_CHECKBOX_Morph_Start_Link": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Link Points"
+    },
+    "E_CHECKBOX_ShowHeadAtStart": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Show Head at Start"
+    },
+    "E_NOTEBOOK_Morph": {
+     "choices": [
+      "Start",
+      "End",
+      "Options"
+     ],
+     "default": "Start",
+     "kind": "notebook"
+    },
+    "E_SLIDER_MorphAccel": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Acceleration:",
+     "max": 10,
+     "min": -10,
+     "value_curve": true
+    },
+    "E_SLIDER_MorphDuration": {
+     "default": 20,
+     "kind": "slider",
+     "label": "Head Duration:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_MorphEndLength": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Head Length:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_MorphStartLength": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Head Length:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_End_X1": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X2a:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_End_X2": {
+     "default": 100,
+     "kind": "slider",
+     "label": "X2b:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_End_Y1": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Y2a:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_End_Y2": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Y2b:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Repeat_Count": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Repeat Count:",
+     "max": 250,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Repeat_Skip": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Repeat Skip:",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Stagger": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Stagger:",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Start_X1": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X1a:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Start_X2": {
+     "default": 100,
+     "kind": "slider",
+     "label": "X1b:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Start_Y1": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y1a:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Morph_Start_Y2": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y1b:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/MorphPanel.cpp"
+  },
+  "Moving Head": {
+   "settings": {
+    "E_CHECKBOX_AUTO_SHUTTER": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Auto Shutter"
+    },
+    "E_CHECKBOX_MHIgnorePan": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Ignore Pan"
+    },
+    "E_CHECKBOX_MHIgnoreTilt": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Ignore Tilt"
+    },
+    "E_SLIDER_MHCycles": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Cycles:",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_MHGroupings": {
+     "default": 1,
+     "kind": "slider",
+     "max": 6,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_MHPan": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1800,
+     "min": -1800,
+     "value_curve": true
+    },
+    "E_SLIDER_MHPanOffset": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1800,
+     "min": -1800,
+     "value_curve": true
+    },
+    "E_SLIDER_MHPathScale": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_MHTilt": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1800,
+     "min": -1800,
+     "value_curve": true
+    },
+    "E_SLIDER_MHTiltOffset": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1800,
+     "min": -1800,
+     "value_curve": true
+    },
+    "E_SLIDER_MHTimeOffset": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1000,
+     "min": -1000,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_MH1_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH2_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH3_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH4_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH5_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH6_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH7_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MH8_Settings": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_MHPathDef": {
+     "kind": "textctrl"
+    }
+   },
+   "source": "effects/MovingHeadPanel.cpp"
+  },
+  "Music Effect": {
+   "settings": {
+    "E_CHECKBOX_Music_Fade": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fade"
+    },
+    "E_CHECKBOX_Music_LogarithmicX": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Logarithmic X axis"
+    },
+    "E_CHECKBOX_Music_Scale": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Scale Bars"
+    },
+    "E_CHOICE_Music_Colour": {
+     "choices": [
+      "Distinct",
+      "Blend",
+      "Cycle"
+     ],
+     "default": "Distinct",
+     "kind": "choice",
+     "label": "Color"
+    },
+    "E_CHOICE_Music_Scaling": {
+     "choices": [
+      "None",
+      "Individual Notes",
+      "All Notes"
+     ],
+     "default": "None",
+     "kind": "choice",
+     "label": "Notes Scaling"
+    },
+    "E_CHOICE_Music_Type": {
+     "choices": [
+      "Morph",
+      "Bounce",
+      "Collide",
+      "Separate",
+      "On"
+     ],
+     "default": "Morph",
+     "kind": "choice",
+     "label": "Type"
+    },
+    "E_SLIDER_Music_Bars": {
+     "default": 20,
+     "kind": "slider",
+     "label": "Bars",
+     "max": 100,
+     "min": 1
+    },
+    "E_SLIDER_Music_EndNote": {
+     "default": 80,
+     "kind": "slider",
+     "label": "End Note",
+     "max": 127,
+     "min": 0
+    },
+    "E_SLIDER_Music_Offset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Offset",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Music_Sensitivity": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Sensitivity",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Music_StartNote": {
+     "default": 60,
+     "kind": "slider",
+     "label": "Start Note",
+     "max": 127,
+     "min": 0
+    }
+   },
+   "source": "effects/MusicPanel.cpp"
+  },
+  "Off": {
+   "settings": {
+    "E_CHOICE_Off_Style": {
+     "choices": [
+      "Black",
+      "Transparent",
+      "Black -> Transparent",
+      "Transparent -> Black"
+     ],
+     "default": "Black",
+     "kind": "choice"
+    }
+   },
+   "source": "effects/OffPanel.cpp"
+  },
+  "On": {
+   "settings": {
+    "E_CHECKBOX_On_Shimmer": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Shimmer"
+    },
+    "E_TEXTCTRL_Eff_On_End": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "End Intensity",
+     "max": 100,
+     "min": 0
+    },
+    "E_TEXTCTRL_Eff_On_Start": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Start Intensity",
+     "max": 100,
+     "min": 0
+    },
+    "E_TEXTCTRL_On_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycle Count",
+     "max": 100.0,
+     "min": 0.0
+    },
+    "E_TEXTCTRL_On_Transparency": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Transparency",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/OnPanel.cpp"
+  },
+  "Piano": {
+   "settings": {
+    "E_CHECKBOX_Piano_FadeNotes": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fade notes"
+    },
+    "E_CHECKBOX_Piano_ShowSharps": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Show Sharps and Flats"
+    },
+    "E_CHOICE_Piano_MIDITrack_APPLYLAST": {
+     "kind": "choice",
+     "label": "Track"
+    },
+    "E_CHOICE_Piano_Type": {
+     "choices": [
+      "True Piano",
+      "Bars"
+     ],
+     "default": "True Piano",
+     "kind": "choice",
+     "label": "Type"
+    },
+    "E_SLIDER_Piano_Scale": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Vertical Scale",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Piano_XOffset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Horizontal Offset",
+     "max": 100,
+     "min": 0
+    },
+    "E_SPINCTRL_Piano_EndMIDI": {
+     "default": 72,
+     "kind": "spinctrl",
+     "label": "End MIDI Channel",
+     "max": 127,
+     "min": 0
+    },
+    "E_SPINCTRL_Piano_StartMIDI": {
+     "default": 60,
+     "kind": "spinctrl",
+     "label": "Start MIDI Channel [0-127]",
+     "max": 127,
+     "min": 0
+    }
+   },
+   "source": "effects/PianoPanel.cpp"
+  },
+  "Pictures": {
+   "settings": {
+    "E_CHECKBOX_LoopGIF": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Loop Animated GIF"
+    },
+    "E_CHECKBOX_Pictures_PixelOffsets": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Offsets In Pixels"
+    },
+    "E_CHECKBOX_Pictures_Shimmer": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Shimmer"
+    },
+    "E_CHECKBOX_Pictures_TransparentBlack": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Transparent Black"
+    },
+    "E_CHECKBOX_Pictures_WrapX": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Wrap X"
+    },
+    "E_CHECKBOX_SuppressGIFBackground": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Suppress GIF Background"
+    },
+    "E_CHOICE_Pictures_Direction": {
+     "choices": [
+      "none",
+      "left",
+      "right",
+      "up",
+      "down",
+      "up-left",
+      "down-left",
+      "up-right",
+      "down-right",
+      "peekaboo",
+      "wiggle",
+      "zoom in",
+      "peekaboo 90",
+      "peekaboo 180",
+      "peekaboo 270",
+      "vix 2 routine",
+      "flag wave",
+      "up once",
+      "down once",
+      "vector",
+      "tile-left",
+      "tile-right",
+      "tile-down",
+      "tile-up"
+     ],
+     "default": "none",
+     "kind": "choice",
+     "label": "Movement"
+    },
+    "E_CHOICE_Scaling": {
+     "choices": [
+      "No Scaling",
+      "Scale To Fit",
+      "Scale Keep Aspect Ratio",
+      "Scale Keep Aspect Ratio Crop"
+     ],
+     "default": "No Scaling",
+     "kind": "choice"
+    },
+    "E_SLIDER_PicturesEndXC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X-axis Center",
+     "max": 100,
+     "min": -100
+    },
+    "E_SLIDER_PicturesEndYC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y-axis Center",
+     "max": 100,
+     "min": -100
+    },
+    "E_SLIDER_PicturesXC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X-axis Center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_PicturesYC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y-axis Center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Pictures_EndScale": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Scaling",
+     "max": 1000,
+     "min": 0
+    },
+    "E_SLIDER_Pictures_StartScale": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Scaling",
+     "max": 1000,
+     "min": 0
+    },
+    "E_TEXTCTRL_Pictures_FrameRateAdj": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Frame Rate Adj",
+     "max": 20.0,
+     "min": 0.0
+    },
+    "E_TEXTCTRL_Pictures_Speed": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Movement Speed",
+     "max": 20.0,
+     "min": 0.0
+    },
+    "E_TEXTCTRL_Pictures_TransparentBlack": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 300,
+     "min": 0
+    }
+   },
+   "source": "effects/PicturesPanel.cpp"
+  },
+  "Pinwheel": {
+   "settings": {
+    "E_CHECKBOX_Pinwheel_Rotation": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "CCW"
+    },
+    "E_CHOICE_Pinwheel_3D": {
+     "choices": [
+      "None",
+      "3D",
+      "3D Inverted",
+      "Sweep"
+     ],
+     "default": "None",
+     "kind": "choice",
+     "label": "3D"
+    },
+    "E_CHOICE_Pinwheel_Style": {
+     "choices": [
+      "Old Render Method",
+      "New Render Method"
+     ],
+     "default": "Old Render Method",
+     "kind": "choice",
+     "label": "Style"
+    },
+    "E_SLIDER_PinwheelXC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X-axis Center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_PinwheelYC": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y-axis center",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Pinwheel_ArmSize": {
+     "default": 100,
+     "kind": "slider",
+     "label": "Size",
+     "max": 400,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Pinwheel_Arms": {
+     "default": 3,
+     "kind": "slider",
+     "label": "#Arms",
+     "max": 20,
+     "min": 1
+    },
+    "E_SLIDER_Pinwheel_Offset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Offset",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Pinwheel_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Pinwheel_Thickness": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Thick",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Pinwheel_Twist": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Twist",
+     "max": 360,
+     "min": -360,
+     "value_curve": true
+    }
+   },
+   "source": "effects/PinwheelPanel.cpp"
+  },
+  "Plasma": {
+   "settings": {
+    "E_CHOICE_Plasma_Color": {
+     "choices": [
+      "Normal",
+      "Preset Colors 1",
+      "Preset Colors 2",
+      "Preset Colors 3",
+      "Preset Colors 4"
+     ],
+     "default": "Normal",
+     "kind": "choice",
+     "label": "Color Choice"
+    },
+    "E_SLIDER_Plasma_Line_Density": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Line Density",
+     "max": 10,
+     "min": 1
+    },
+    "E_SLIDER_Plasma_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Plasma_Style": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Add Twist to Effect",
+     "max": 10,
+     "min": 1
+    }
+   },
+   "source": "effects/PlasmaPanel.cpp"
+  },
+  "Ripple": {
+   "settings": {
+    "E_CHECKBOX_Ripple3D": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "3D"
+    },
+    "E_CHOICE_Ripple_Draw_Style": {
+     "choices": [
+      "Old",
+      "Lines Inward",
+      "Lines Outward",
+      "Lines Both",
+      "Lines Inward Ripple",
+      "Lines Outward Ripple",
+      "Lines Both Ripple",
+      "Solid Inward",
+      "Solid Outward",
+      "Solid Both",
+      "Solid Inward Ripple",
+      "Solid Outward Ripple",
+      "Solid Both Ripple",
+      "Highlight Inward",
+      "Highlight Outward",
+      "Highlight Both",
+      "Highlight Inward Ripple",
+      "Highlight Outward Ripple",
+      "Highlight Both Ripple"
+     ],
+     "default": "Old",
+     "kind": "choice",
+     "label": "Draw Style"
+    },
+    "E_CHOICE_Ripple_Movement": {
+     "choices": [
+      "Explode",
+      "Implode",
+      "None"
+     ],
+     "default": "Explode",
+     "kind": "choice",
+     "label": "Movement"
+    },
+    "E_CHOICE_Ripple_Object_To_Draw": {
+     "choices": [
+      "Circle",
+      "Square",
+      "Triangle",
+      "Star",
+      "Polygon",
+      "Heart",
+      "Tree",
+      "Candy Cane",
+      "Snow Flake",
+      "Crucifix",
+      "Present",
+      "SVG"
+     ],
+     "default": "Circle",
+     "kind": "choice",
+     "label": "Object"
+    },
+    "E_FILEPICKERCTRL_Ripple_SVG": {
+     "kind": "filepickerctrl"
+    },
+    "E_SLIDER_RIPPLE_POINTS": {
+     "default": 5,
+     "kind": "slider",
+     "max": 8,
+     "min": 3
+    },
+    "E_SLIDER_Ripple_Direction": {
+     "default": 0,
+     "kind": "slider",
+     "max": 360,
+     "min": -360,
+     "value_curve": true
+    },
+    "E_SLIDER_Ripple_Rotation": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Rotation",
+     "max": 360,
+     "min": -360,
+     "value_curve": true
+    },
+    "E_SLIDER_Ripple_Scale": {
+     "default": 100,
+     "kind": "slider",
+     "max": 500,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Ripple_Thickness": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Ripples",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Ripple_XC": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Ripple_YC": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Ripple_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycle Cnt",
+     "max": 30.0,
+     "min": 0.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Ripple_Outline": {
+     "default": 1,
+     "kind": "textctrl",
+     "max": 10.0,
+     "min": 0.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Ripple_Spacing": {
+     "default": 1,
+     "kind": "textctrl",
+     "max": 40.0,
+     "min": 0.1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Ripple_Twist": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 45.0,
+     "min": -45.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Ripple_Velocity": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 30.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/RipplePanel.cpp"
+  },
+  "Servo": {
+   "settings": {
+    "E_CHECKBOX_16bit": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "16 bit"
+    },
+    "E_CHECKBOX_Timing_Track": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Use Timing Track"
+    },
+    "E_CHOICE_Channel": {
+     "kind": "choice",
+     "label": "Base Channel:"
+    },
+    "E_CHOICE_Servo_TimingTrack": {
+     "kind": "choice"
+    },
+    "E_TEXTCTRL_EndValue": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100.0,
+     "min": 0.0
+    },
+    "E_TEXTCTRL_Servo": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Start:",
+     "max": 100.0,
+     "min": 0.0,
+     "value_curve": true
+    },
+    "E_TOGGLEBUTTON_End": {
+     "kind": "togglebutton"
+    },
+    "E_TOGGLEBUTTON_Start": {
+     "kind": "togglebutton"
+    }
+   },
+   "source": "effects/ServoPanel.cpp"
+  },
+  "Shader": {
+   "settings": {
+    "E_SLIDER_Shader_Speed": {
+     "default": 100,
+     "kind": "slider",
+     "max": 1000,
+     "min": -1000,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shader_LeadIn": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 1000,
+     "min": 0
+    },
+    "E_TEXTCTRL_Shader_Offset_X": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shader_Offset_Y": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shader_Zoom": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    }
+   },
+   "source": "effects/ShaderPanel.cpp"
+  },
+  "Shape": {
+   "settings": {
+    "E_CHECKBOX_Shape_FadeAway": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fade Away"
+    },
+    "E_CHECKBOX_Shape_FilterReg": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reg"
+    },
+    "E_CHECKBOX_Shape_FireTiming": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fire with timing track"
+    },
+    "E_CHECKBOX_Shape_HoldColour": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Hold Color"
+    },
+    "E_CHECKBOX_Shape_RandomInitial": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Random initial shape sizes"
+    },
+    "E_CHECKBOX_Shape_RandomLocation": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Random Location"
+    },
+    "E_CHECKBOX_Shape_UseMusic": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Fire with music"
+    },
+    "E_CHECKBOX_Shapes_RandomMovement": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Random movement"
+    },
+    "E_CHOICE_Shape_FireTimingTrack": {
+     "kind": "choice",
+     "label": "Timing Track"
+    },
+    "E_CHOICE_Shape_ObjectToDraw": {
+     "choices": [
+      "Circle",
+      "Ellipse",
+      "Triangle",
+      "Square",
+      "Pentagon",
+      "Hexagon",
+      "Octagon",
+      "Star",
+      "Heart",
+      "Tree",
+      "Snowflake",
+      "Candy Cane",
+      "Random",
+      "Crucifix",
+      "Present",
+      "Emoji",
+      "SVG"
+     ],
+     "default": "Circle",
+     "kind": "choice",
+     "label": "Object to Draw"
+    },
+    "E_CHOICE_Shape_SkinTone": {
+     "choices": [
+      "Default",
+      "Light",
+      "Medium Light",
+      "Medium",
+      "Medium Dark",
+      "Dark"
+     ],
+     "default": "Default",
+     "kind": "choice"
+    },
+    "E_FILEPICKERCTRL_SVG": {
+     "kind": "filepickerctrl"
+    },
+    "E_FONTPICKER_Shape_Font": {
+     "kind": "fontpicker"
+    },
+    "E_SLIDER_Shape_CentreX": {
+     "default": 50,
+     "kind": "slider",
+     "label": "X Center",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_CentreY": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Y Center",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_Growth": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Growth",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_Lifetime": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Lifetime",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_Points": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Points",
+     "max": 9,
+     "min": 2
+    },
+    "E_SLIDER_Shape_Rotation": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Rotation",
+     "max": 360,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_Sensitivity": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Trigger level",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Shape_StartSize": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Start Size",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shape_Thickness": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Thickness",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Shapes_Direction": {
+     "default": 90,
+     "kind": "slider",
+     "max": 359,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shapes_Velocity": {
+     "default": 0,
+     "kind": "slider",
+     "max": 20,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SPINCTRL_Shape_Char": {
+     "default": 127876,
+     "kind": "spinctrl",
+     "max": 917631,
+     "min": 32
+    },
+    "E_TEXTCTRL_Shape_Count": {
+     "default": 5,
+     "kind": "textctrl",
+     "label": "Count",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shape_FilterLabel": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_Shapes_Direction": {
+     "default": 90,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shapes_Velocity": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    }
+   },
+   "source": "effects/ShapePanel.cpp"
+  },
+  "Shimmer": {
+   "settings": {
+    "E_CHECKBOX_PRE_2017_7": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Pre v2017.7 Shimmer"
+    },
+    "E_CHECKBOX_Shimmer_Use_All_Colors": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Yes"
+    },
+    "E_SLIDER_Shimmer_Duty_Factor": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Duty Factor",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Shimmer_Cycles": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycle Count",
+     "max": 600.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/ShimmerPanel.cpp"
+  },
+  "Shockwave": {
+   "settings": {
+    "E_CHECKBOX_Shockwave_Blend_Edges": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Blend Edges:"
+    },
+    "E_CHECKBOX_Shockwave_Scale": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Scale to Buffer:"
+    },
+    "E_NOTEBOOK_Shockwave": {
+     "choices": [
+      "Position",
+      "Options"
+     ],
+     "default": "Position",
+     "kind": "notebook"
+    },
+    "E_SLIDER_Shockwave_Accel": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Acceleration:",
+     "max": 10,
+     "min": -10
+    },
+    "E_SLIDER_Shockwave_CenterX": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center X:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shockwave_CenterY": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Center Y:",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shockwave_Cycles": {
+     "default": 1,
+     "kind": "slider",
+     "max": 100,
+     "min": 1
+    },
+    "E_SLIDER_Shockwave_End_Radius": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Radius2:",
+     "max": 750,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shockwave_End_Width": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Width2:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shockwave_Start_Radius": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Radius1:",
+     "max": 750,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Shockwave_Start_Width": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Width1:",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/ShockwavePanel.cpp"
+  },
+  "Single Strand": {
+   "also_called": [
+    "SingleStrand"
+   ],
+   "settings": {
+    "E_CHECKBOX_Chase_Group_All": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Group All Strands"
+    },
+    "E_CHOICE_Chase_Type1": {
+     "choices": [
+      "Left-Right",
+      "Right-Left",
+      "Bounce from Left",
+      "Bounce from Right",
+      "Dual Chase",
+      "From Middle",
+      "To Middle",
+      "Bounce to Middle",
+      "Bounce from Middle",
+      "Static Left-Right",
+      "Static Right-Left",
+      "Static Dual",
+      "Static From Middle",
+      "Static To Middle",
+      "Static Double-Ended"
+     ],
+     "default": "Left-Right",
+     "kind": "choice",
+     "label": "Chase Types"
+    },
+    "E_CHOICE_Fade_Type": {
+     "choices": [
+      "None",
+      "From Head",
+      "From Tail",
+      "Head and Tail",
+      "Middle"
+     ],
+     "default": "None",
+     "kind": "choice"
+    },
+    "E_CHOICE_SingleStrand_Colors": {
+     "choices": [
+      "Rainbow",
+      "Palette"
+     ],
+     "default": "Palette",
+     "kind": "choice",
+     "label": "Colors  "
+    },
+    "E_CHOICE_SingleStrand_FX": {
+     "kind": "choice"
+    },
+    "E_CHOICE_SingleStrand_FX_Palette": {
+     "kind": "choice"
+    },
+    "E_CHOICE_Skips_Direction": {
+     "choices": [
+      "Left",
+      "Right",
+      "From Middle",
+      "To Middle"
+     ],
+     "default": "Left",
+     "kind": "choice",
+     "label": "Direction"
+    },
+    "E_NOTEBOOK_SSEFFECT_TYPE": {
+     "choices": [
+      "Chase",
+      "Skips",
+      "FX"
+     ],
+     "default": "Chase",
+     "kind": "notebook"
+    },
+    "E_SLIDER_Color_Mix1": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Chase Size",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_FX_Intensity": {
+     "default": 128,
+     "kind": "slider",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_FX_Speed": {
+     "default": 128,
+     "kind": "slider",
+     "max": 255,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Number_Chases": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Number Chases",
+     "max": 20,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Skips_Advance": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Number of Advances",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Skips_BandSize": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Band size",
+     "max": 20,
+     "min": 1
+    },
+    "E_SLIDER_Skips_SkipSize": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Skip size",
+     "max": 20,
+     "min": 0
+    },
+    "E_SLIDER_Skips_StartPos": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Starting Position",
+     "max": 20,
+     "min": 1
+    },
+    "E_TEXTCTRL_Chase_Offset": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 500.0,
+     "min": -500.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Chase_Rotations": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Cycles",
+     "max": 50.0,
+     "min": 0.1,
+     "value_curve": true
+    }
+   },
+   "source": "effects/SingleStrandPanel.cpp"
+  },
+  "Sketch": {
+   "settings": {
+    "E_CHECKBOX_MotionEnabled": {
+     "default": 0,
+     "kind": "checkbox"
+    }
+   },
+   "source": "effects/SketchPanel.cpp"
+  },
+  "Snow Flakes": {
+   "also_called": [
+    "Snowflakes"
+   ],
+   "settings": {
+    "E_CHOICE_Falling": {
+     "choices": [
+      "Driving",
+      "Falling",
+      "Falling & Accumulating"
+     ],
+     "default": "Driving",
+     "kind": "choice",
+     "label": "Falling"
+    },
+    "E_SLIDER_Snowflakes_Count": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Max flakes",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Snowflakes_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Snowflakes_Type": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Type",
+     "max": 9,
+     "min": 0
+    },
+    "E_SLIDER_Snowflakes_WarmupFrames": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": 0
+    }
+   },
+   "source": "effects/SnowflakesPanel.cpp"
+  },
+  "Snow Storm": {
+   "also_called": [
+    "Snowstorm"
+   ],
+   "settings": {
+    "E_SLIDER_Snowstorm_Count": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Max flakes",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Snowstorm_Length": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Trail Length",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_Snowstorm_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 50,
+     "min": 1
+    }
+   },
+   "source": "effects/SnowstormPanel.cpp"
+  },
+  "Spirals": {
+   "settings": {
+    "E_CHECKBOX_Spirals_3D": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "3D"
+    },
+    "E_CHECKBOX_Spirals_Blend": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Blend"
+    },
+    "E_CHECKBOX_Spirals_Grow": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Grow"
+    },
+    "E_CHECKBOX_Spirals_Shrink": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Shrink"
+    },
+    "E_SLIDER_Spirals_Count": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Palette Rep",
+     "max": 5,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Spirals_Rotation": {
+     "default": 20,
+     "kind": "slider",
+     "label": "Spiral Wraps",
+     "max": 300,
+     "min": -300,
+     "value_curve": true
+    },
+    "E_SLIDER_Spirals_Thickness": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Thickness",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Spirals_Movement": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Movement",
+     "max": 20.0,
+     "min": -20.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/SpiralsPanel.cpp"
+  },
+  "Spirograph": {
+   "settings": {
+    "E_SLIDER_Spirograph_R": {
+     "default": 20,
+     "kind": "slider",
+     "label": "R - Radius of outer circle",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Spirograph_d": {
+     "default": 30,
+     "kind": "slider",
+     "label": "d - Distance",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_SLIDER_Spirograph_r": {
+     "default": 10,
+     "kind": "slider",
+     "label": "r - Radius of inner circle",
+     "max": 100,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Spirograph_Animate": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "a - Animation",
+     "max": 50,
+     "min": -50,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Spirograph_Length": {
+     "default": 20,
+     "kind": "textctrl",
+     "label": "Length",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Spirograph_Speed": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Speed",
+     "max": 50,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Spirograph_Width": {
+     "default": 1,
+     "kind": "textctrl",
+     "max": 50,
+     "min": 1,
+     "value_curve": true
+    }
+   },
+   "source": "effects/SpirographPanel.cpp"
+  },
+  "State": {
+   "settings": {
+    "E_CHOICE_State_Color": {
+     "choices": [
+      "Graduate",
+      "Cycle",
+      "Allocate"
+     ],
+     "default": "Graduate",
+     "kind": "choice",
+     "label": "Color"
+    },
+    "E_CHOICE_State_Mode": {
+     "choices": [
+      "Default",
+      "Countdown",
+      "Time Countdown",
+      "Number",
+      "Iterate"
+     ],
+     "default": "Default",
+     "kind": "choice",
+     "label": "Mode"
+    },
+    "E_CHOICE_State_State": {
+     "kind": "choice"
+    },
+    "E_CHOICE_State_StateDefinition": {
+     "kind": "choice"
+    },
+    "E_CHOICE_State_TimingTrack": {
+     "kind": "choice"
+    },
+    "E_SLIDER_State_Fade_Time": {
+     "default": 0,
+     "kind": "slider",
+     "max": 1000,
+     "min": 0
+    }
+   },
+   "source": "effects/StatePanel.cpp"
+  },
+  "Strobe": {
+   "settings": {
+    "E_CHECKBOX_Strobe_Music": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Reacts to music"
+    },
+    "E_SLIDER_Number_Strobes": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Number Strobes",
+     "max": 300,
+     "min": 1
+    },
+    "E_SLIDER_Strobe_Duration": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Strobe Duration",
+     "max": 100,
+     "min": 1
+    },
+    "E_SLIDER_Strobe_Type": {
+     "default": 1,
+     "kind": "slider",
+     "label": "Strobe Type",
+     "max": 4,
+     "min": 1
+    }
+   },
+   "source": "effects/StrobePanel.cpp"
+  },
+  "Tendril": {
+   "settings": {
+    "E_CHOICE_Tendril_Movement": {
+     "choices": [
+      "Random",
+      "Square",
+      "Circle",
+      "Horizontal Zig Zag",
+      "Horiz. Zig Zag Return",
+      "Vertical Zig Zag",
+      "Vert. Zig Zag Return",
+      "Music Line",
+      "Music Circle",
+      "Manual"
+     ],
+     "default": "Circle",
+     "kind": "choice",
+     "label": "Movement"
+    },
+    "E_TEXTCTRL_Tendril_Dampening": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Dampening",
+     "max": 20,
+     "min": 0
+    },
+    "E_TEXTCTRL_Tendril_Friction": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Friction",
+     "max": 20,
+     "min": 0
+    },
+    "E_TEXTCTRL_Tendril_Length": {
+     "default": 60,
+     "kind": "textctrl",
+     "label": "Length",
+     "max": 100,
+     "min": 5
+    },
+    "E_TEXTCTRL_Tendril_ManualX": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Manual X",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Tendril_ManualY": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Manual Y",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Tendril_Speed": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Speed",
+     "max": 10,
+     "min": 1
+    },
+    "E_TEXTCTRL_Tendril_Tension": {
+     "default": 20,
+     "kind": "textctrl",
+     "label": "Tension",
+     "max": 39,
+     "min": 0
+    },
+    "E_TEXTCTRL_Tendril_Thickness": {
+     "default": 3,
+     "kind": "textctrl",
+     "label": "Thickness",
+     "max": 20,
+     "min": 1,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Tendril_Trails": {
+     "default": 1,
+     "kind": "textctrl",
+     "label": "Trails",
+     "max": 20,
+     "min": 1
+    },
+    "E_TEXTCTRL_Tendril_TuneMovement": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Tune Movement",
+     "max": 20,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Tendril_XOffset": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Horizontal Offset",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Tendril_YOffset": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Vertical Offset",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    }
+   },
+   "source": "effects/TendrilPanel.cpp"
+  },
+  "Text": {
+   "settings": {
+    "E_CHECKBOX_TextNoRepeat": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "NoRep"
+    },
+    "E_CHECKBOX_TextToCenter": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "C"
+    },
+    "E_CHECKBOX_Text_Color_PerWord": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Color Per Word"
+    },
+    "E_CHECKBOX_Text_PixelOffsets": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Offsets In Pixels"
+    },
+    "E_CHOICE_Text_Count": {
+     "choices": [
+      "none",
+      "seconds",
+      "minutes seconds",
+      "to date \\'d h m s\\'",
+      "to date \\'h:m:s\\'",
+      "to date \\'m\\' or \\'s\\'",
+      "to date \\'s\\'",
+      "!to date!%fmt"
+     ],
+     "default": "none",
+     "kind": "choice",
+     "label": "Count down"
+    },
+    "E_CHOICE_Text_Dir": {
+     "choices": [
+      "none",
+      "left",
+      "right",
+      "up",
+      "down",
+      "vector",
+      "up-left",
+      "down-left",
+      "up-right",
+      "down-right",
+      "wavey",
+      "word-flip",
+      "left-right",
+      "up-down"
+     ],
+     "default": "none",
+     "kind": "choice",
+     "label": "Movement"
+    },
+    "E_CHOICE_Text_Effect": {
+     "choices": [
+      "normal",
+      "vert text up",
+      "vert text down",
+      "rotate up 45",
+      "rotate up 90",
+      "rotate down 45",
+      "rotate down 90"
+     ],
+     "default": "normal",
+     "kind": "choice",
+     "label": "Effect"
+    },
+    "E_CHOICE_Text_Font": {
+     "choices": [
+      "Use OS Fonts"
+     ],
+     "default": "Use OS Fonts",
+     "kind": "choice",
+     "label": "XL Font"
+    },
+    "E_CHOICE_Text_LyricTrack": {
+     "kind": "choice"
+    },
+    "E_FILEPICKERCTRL_Text_File": {
+     "kind": "filepickerctrl"
+    },
+    "E_FONTPICKER_Text_Font": {
+     "kind": "fontpicker",
+     "label": "XL Font"
+    },
+    "E_SLIDER_Text_XEnd": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X",
+     "max": 200,
+     "min": -200
+    },
+    "E_SLIDER_Text_XStart": {
+     "default": 0,
+     "kind": "slider",
+     "label": "X",
+     "max": 200,
+     "min": -200
+    },
+    "E_SLIDER_Text_YEnd": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y",
+     "max": 200,
+     "min": -200
+    },
+    "E_SLIDER_Text_YStart": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Y",
+     "max": 200,
+     "min": -200
+    },
+    "E_TEXTCTRL_Text": {
+     "kind": "textctrl",
+     "label": "Text"
+    },
+    "E_TEXTCTRL_Text_Speed": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Speed",
+     "max": 100,
+     "min": 0
+    }
+   },
+   "source": "effects/TextPanel.cpp"
+  },
+  "Tree": {
+   "settings": {
+    "E_CHECKBOX_Tree_ShowLights": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Show Tree Lights"
+    },
+    "E_SLIDER_Tree_Branches": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Number Branches",
+     "max": 10,
+     "min": 1
+    },
+    "E_SLIDER_Tree_Speed": {
+     "default": 10,
+     "kind": "slider",
+     "label": "Speed",
+     "max": 50,
+     "min": 1
+    }
+   },
+   "source": "effects/TreePanel.cpp"
+  },
+  "Twinkle": {
+   "settings": {
+    "E_CHECKBOX_Twinkle_ReRandom": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Re-Randomize after twinkle"
+    },
+    "E_CHECKBOX_Twinkle_Strobe": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Strobe"
+    },
+    "E_CHOICE_Twinkle_Style": {
+     "choices": [
+      "Old Render Method",
+      "New Render Method"
+     ],
+     "default": "Old Render Method",
+     "kind": "choice"
+    },
+    "E_SLIDER_Twinkle_Count": {
+     "default": 3,
+     "kind": "slider",
+     "label": "Percent of Lights",
+     "max": 100,
+     "min": 2,
+     "value_curve": true
+    },
+    "E_SLIDER_Twinkle_Steps": {
+     "default": 30,
+     "kind": "slider",
+     "label": "Twinkle Steps",
+     "max": 400,
+     "min": 2,
+     "value_curve": true
+    }
+   },
+   "source": "effects/TwinklePanel.cpp"
+  },
+  "VU Meter": {
+   "settings": {
+    "E_CHECKBOX_Regex": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Regex"
+    },
+    "E_CHECKBOX_VUMeter_LogarithmicX": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Logarithmic X axis"
+    },
+    "E_CHECKBOX_VUMeter_SlowDownFalls": {
+     "default": 1,
+     "kind": "checkbox",
+     "label": "Slow Down Falls"
+    },
+    "E_CHOICE_VUMeter_Shape": {
+     "choices": [
+      "Circle",
+      "Filled Circle",
+      "Square",
+      "Filled Square",
+      "Diamond",
+      "Filled Diamond",
+      "Star",
+      "Filled Star",
+      "Tree",
+      "Filled Tree",
+      "Crucifix",
+      "Filled Crucifix",
+      "Present",
+      "Filled Present",
+      "Candy Cane",
+      "Snowflake",
+      "Heart",
+      "Filled Heart",
+      "SVG"
+     ],
+     "default": "Circle",
+     "kind": "choice",
+     "label": "Shape"
+    },
+    "E_CHOICE_VUMeter_TimingTrack": {
+     "kind": "choice",
+     "label": "Timing Track"
+    },
+    "E_CHOICE_VUMeter_Type": {
+     "choices": [
+      "Spectrogram",
+      "Spectrogram Peak",
+      "Spectrogram Line",
+      "Spectrogram Circle Line",
+      "Volume Bars",
+      "Waveform",
+      "Frame Waveform",
+      "On",
+      "Color On",
+      "Dominant Frequency Colour",
+      "Dominant Frequency Colour Gradient",
+      "Intensity Wave",
+      "Pulse",
+      "Level Bar",
+      "Level Random Bar",
+      "Level Color",
+      "Level Pulse",
+      "Level Jump",
+      "Level Jump 100",
+      "Level Pulse Color",
+      "Level Shape",
+      "Timing Event Bar",
+      "Timing Event Bar Bounce",
+      "Timing Event Random Bar",
+      "Timing Event Bars",
+      "Timing Event Spike",
+      "Timing Event Sweep",
+      "Timing Event Sweep 2",
+      "Timing Event Timed Sweep",
+      "Timing Event Timed Sweep 2",
+      "Timing Event Alternate Timed Sweep",
+      "Timing Event Alternate Timed Sweep 2",
+      "Timing Event Timed Chase From Middle",
+      "Timing Event Timed Chase To Middle",
+      "Timing Event Color",
+      "Timing Event Jump",
+      "Timing Event Jump 100",
+      "Timing Event Pulse",
+      "Timing Event Pulse Color",
+      "Note On",
+      "Note Level Pulse",
+      "Note Level Jump",
+      "Note Level Jump 100",
+      "Note Level Bar",
+      "Note Level Random Bar"
+     ],
+     "kind": "choice",
+     "label": "Type"
+    },
+    "E_FILEPICKERCTRL_SVGFile": {
+     "kind": "filepickerctrl"
+    },
+    "E_SLIDER_VUMeter_Bars": {
+     "default": 20,
+     "kind": "slider",
+     "label": "Bars",
+     "max": 100,
+     "min": 1
+    },
+    "E_SLIDER_VUMeter_EndNote": {
+     "default": 84,
+     "kind": "slider",
+     "label": "End Note",
+     "max": 127,
+     "min": 0
+    },
+    "E_SLIDER_VUMeter_Gain": {
+     "default": 0,
+     "kind": "slider",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_SLIDER_VUMeter_Sensitivity": {
+     "default": 70,
+     "kind": "slider",
+     "label": "Sensitivity",
+     "max": 100,
+     "min": 0
+    },
+    "E_SLIDER_VUMeter_StartNote": {
+     "default": 36,
+     "kind": "slider",
+     "label": "Start Note",
+     "max": 127,
+     "min": 0
+    },
+    "E_SLIDER_VUMeter_XOffset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Horizontal Offset",
+     "max": 100,
+     "min": -100
+    },
+    "E_SLIDER_VUMeter_YOffset": {
+     "default": 0,
+     "kind": "slider",
+     "label": "Vertical Offset",
+     "max": 100,
+     "min": -100,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Filter": {
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_VUMeter_Gain": {
+     "default": 0,
+     "kind": "textctrl",
+     "value_curve": true
+    }
+   },
+   "source": "effects/VUMeterPanel.cpp"
+  },
+  "Video": {
+   "settings": {
+    "E_CHECKBOX_SynchroniseWithAudio": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Use sequence audio file as video file and synchronise"
+    },
+    "E_CHECKBOX_Video_AspectRatio": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Maintain Aspect Ratio"
+    },
+    "E_CHECKBOX_Video_TransparentBlack": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Transparent Black"
+    },
+    "E_CHOICE_Video_DurationTreatment": {
+     "choices": [
+      "Normal",
+      "Normal No Blue",
+      "Loop",
+      "Slow/Accelerate",
+      "Manual",
+      "Manual and Loop"
+     ],
+     "default": "Normal",
+     "kind": "choice",
+     "label": "Duration Treatment"
+    },
+    "E_FILEPICKERCTRL_Video_Filename": {
+     "kind": "filepickerctrl"
+    },
+    "E_TEXTCTRL_Duration": {
+     "default": "0:00:00.000",
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_SampleSpacing": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 200,
+     "min": 0
+    },
+    "E_TEXTCTRL_Video_CropBottom": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Crop Bottom",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Video_CropLeft": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Crop Left",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Video_CropRight": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Crop Right",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Video_CropTop": {
+     "default": 100,
+     "kind": "textctrl",
+     "label": "Crop Top",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Video_Speed": {
+     "default": 1,
+     "kind": "textctrl",
+     "max": 10.0,
+     "min": -10.0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Video_Starttime": {
+     "default": 0,
+     "kind": "textctrl",
+     "label": "Start Time",
+     "max": 0.2,
+     "min": 0.0
+    },
+    "E_TEXTCTRL_Video_TransparentBlack": {
+     "default": 0,
+     "kind": "textctrl",
+     "max": 300,
+     "min": 0
+    }
+   },
+   "source": "effects/VideoPanel.cpp"
+  },
+  "Warp": {
+   "settings": {
+    "E_CHOICE_Warp_Treatment_APPLYLAST": {
+     "choices": [
+      "constant",
+      "in",
+      "out"
+     ],
+     "kind": "choice"
+    },
+    "E_CHOICE_Warp_Type": {
+     "choices": [
+      "water drops",
+      "dissolve",
+      "circle reveal",
+      "banded swirl",
+      "ripple",
+      "single water drop",
+      "circular swirl",
+      "drop",
+      "wavy",
+      "sample on",
+      "mirror",
+      "copy",
+      "flip"
+     ],
+     "kind": "choice"
+    },
+    "E_SLIDER_Warp_Cycle_Count": {
+     "default": 1,
+     "kind": "slider",
+     "max": 10,
+     "min": 1
+    },
+    "E_SLIDER_Warp_Frequency": {
+     "default": 20,
+     "kind": "slider",
+     "max": 40,
+     "min": 0
+    },
+    "E_SLIDER_Warp_Speed": {
+     "default": 20,
+     "kind": "slider",
+     "max": 40,
+     "min": 0
+    },
+    "E_SLIDER_Warp_X": {
+     "default": 50,
+     "kind": "slider",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Warp_Y": {
+     "default": 50,
+     "kind": "slider",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Warp_Cycle_Count": {
+     "default": 1,
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_Warp_Frequency": {
+     "default": 20,
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_Warp_Speed": {
+     "default": 20,
+     "kind": "textctrl"
+    },
+    "E_TEXTCTRL_Warp_X": {
+     "default": 50,
+     "kind": "textctrl",
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Warp_Y": {
+     "default": 50,
+     "kind": "textctrl",
+     "value_curve": true
+    }
+   },
+   "source": "effects/WarpPanel.cpp"
+  },
+  "Wave": {
+   "settings": {
+    "E_CHECKBOX_Mirror_Wave": {
+     "default": 0,
+     "kind": "checkbox",
+     "label": "Mirror Wave"
+    },
+    "E_CHOICE_Fill_Colors": {
+     "choices": [
+      "None",
+      "Rainbow",
+      "Palette"
+     ],
+     "default": "None",
+     "kind": "choice",
+     "label": "Fill Colors"
+    },
+    "E_CHOICE_Wave_Direction": {
+     "choices": [
+      "Right to Left",
+      "Left to Right"
+     ],
+     "default": "Right to Left",
+     "kind": "choice",
+     "label": "Wave Direction"
+    },
+    "E_CHOICE_Wave_Type": {
+     "choices": [
+      "Sine",
+      "Triangle",
+      "Square",
+      "Decaying Sine",
+      "Fractal/ivy"
+     ],
+     "default": "Sine",
+     "kind": "choice",
+     "label": "Wave Type"
+    },
+    "E_SLIDER_Number_Waves": {
+     "default": 900,
+     "kind": "slider",
+     "label": "Number of Waves",
+     "max": 3600,
+     "min": 180,
+     "value_curve": true
+    },
+    "E_SLIDER_Thickness_Percentage": {
+     "default": 5,
+     "kind": "slider",
+     "label": "Thickness of Wave",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Wave_Height": {
+     "default": 50,
+     "kind": "slider",
+     "label": "Scale Height of Wave",
+     "max": 100,
+     "min": 0,
+     "value_curve": true
+    },
+    "E_SLIDER_Wave_YOffset": {
+     "default": 0,
+     "kind": "slider",
+     "max": 250,
+     "min": -250,
+     "value_curve": true
+    },
+    "E_TEXTCTRL_Wave_Speed": {
+     "default": 10,
+     "kind": "textctrl",
+     "label": "Speed",
+     "max": 50.0,
+     "min": 0.0,
+     "value_curve": true
+    }
+   },
+   "source": "effects/WavePanel.cpp"
+  }
+ }
+}

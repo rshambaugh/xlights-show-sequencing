@@ -97,7 +97,9 @@ PRESETS = {
                   'start_width': ('E_SLIDER_Shockwave_Start_Width', 20), 'end_width': ('E_SLIDER_Shockwave_End_Width', 60),
                   'cycles': ('E_SLIDER_Shockwave_Cycles', 1), 'blend': ('E_CHECKBOX_Shockwave_Blend_Edges', 0)},
     'Ripple': {'object': ('E_CHOICE_Ripple_Object_To_Draw', 'Circle'), 'movement': ('E_CHOICE_Ripple_Movement', 'Explode'),
-               'style': ('E_CHOICE_Ripple_Draw_Style', 'Solid'), 'thickness': ('E_SLIDER_Ripple_Thickness', 10),
+               # style: Old, or two words such as "Solid Outward" / "Lines Both Ripple"; a single word
+               # like "Solid" is read by xLights as Old (RippleEffect.cpp splits it into two words)
+               'style': ('E_CHOICE_Ripple_Draw_Style', 'Old'), 'thickness': ('E_SLIDER_Ripple_Thickness', 10),
                'cycles': ('E_TEXTCTRL_Ripple_Cycles', 1.0), 'scale': ('E_SLIDER_Ripple_Scale', 100),
                'x': ('E_SLIDER_Ripple_XC', 0), 'y': ('E_SLIDER_Ripple_YC', 0), '3d': ('E_CHECKBOX_Ripple3D', 0)},
     'Butterfly': {'style': ('E_SLIDER_Butterfly_Style', 1), 'chunks': ('E_SLIDER_Butterfly_Chunks', 1),
@@ -111,8 +113,8 @@ PRESETS = {
                    'shimmer': ('E_CHECKBOX_ColorWash_Shimmer', 0), 'circular': ('E_CHECKBOX_ColorWash_CircularPalette', 0)},
     'Fill': {'direction': ('E_CHOICE_Fill_Direction', 'Up'), 'band': ('E_SLIDER_Fill_Band_Size', 0),
              'skip': ('E_SLIDER_Fill_Skip_Size', 0), 'offset': ('E_SLIDER_Fill_Offset', 0),
-             'wrap': ('E_CHECKBOX_Fill_Wrap', 0), '_colors': ('E_CHOICE_Fill_Colors', 'Palette'),
-             '_px': ('E_CHECKBOX_Fill_Offset_In_Pixels', 0)},
+             # (E_CHOICE_Fill_Colors is a Wave setting; Fill has no such control, so it isn't written)
+             'wrap': ('E_CHECKBOX_Fill_Wrap', 0), '_px': ('E_CHECKBOX_Fill_Offset_In_Pixels', 0)},
     'Meteors': {'direction': ('E_CHOICE_Meteors_Effect', 'Down'), 'count': ('E_SLIDER_Meteors_Count', 10),
                 'length': ('E_SLIDER_Meteors_Length', 25), 'speed': ('E_SLIDER_Meteors_Speed', 10),
                 '_type': ('E_CHOICE_Meteors_Type', 'Palette')},
@@ -148,6 +150,138 @@ EDGE_ONLY_ON_GROUPS = {'Marquee', 'Single Strand', 'Fill', 'Curtain', 'Meteors'}
 BLENDING = {'Color Wash', 'Butterfly', 'Wave', 'Shockwave', 'Fan', 'Curtain', 'Galaxy', 'Plasma', 'Ripple'}
 
 # ---------------------------------------------------------------- small helpers
+
+
+# ---------------------------------------------------------------- the full effect catalog
+# references/effect-catalog.json lists every setting xLights saves for every effect, read from the
+# xLights source (name, label, range, choices). Presets above are shortcuts; the catalog is what
+# lets a plan use ANY effect and catches setting names xLights would silently ignore.
+CATALOG_PATH = Path(__file__).resolve().parent.parent / 'references' / 'effect-catalog.json'
+_CATALOG = None
+
+
+def catalog():
+    global _CATALOG
+    if _CATALOG is None:
+        try:
+            data = json.loads(CATALOG_PATH.read_text())['effects']
+        except (OSError, ValueError, KeyError):
+            data = {}
+        _CATALOG = {}
+        for name, e in data.items():
+            for n in [name] + e.get('also_called', []):
+                _CATALOG[n.lower()] = (name, e)
+    return _CATALOG
+
+
+def catalog_effect(kind):
+    return catalog().get(str(kind).lower(), (None, None))
+
+
+def short_name(key):
+    """E_SLIDER_Galaxy_Revolutions -> Galaxy_Revolutions (what a plan can call it)."""
+    return key.split('_', 2)[2] if key.count('_') >= 2 else key
+
+
+def catalog_key(entry, name):
+    """A plan's short name for a setting -> its saved key, by name or by its label in xLights."""
+    want = re.sub(r'[\s_]+', '_', str(name).strip().lower())
+    hits = [k for k in entry['settings'] if short_name(k).lower() == want
+            or short_name(k).lower().endswith('_' + want)
+            or re.sub(r'[\s_]+', '_', entry['settings'][k].get('label', '').strip(' :').lower()) == want]
+    return hits[0] if len(hits) == 1 else None
+
+
+def check_setting(entry, effect, key, value):
+    """Why xLights would ignore or misread this value, or None."""
+    if not entry or not key.startswith('E_'):
+        return None                     # buffer, colour and timing keys live outside the effect panel
+    s = entry['settings'].get(key)
+    if s is None:
+        near = difflib.get_close_matches(key, entry['settings'], n=3, cutoff=0.6)
+        return (f'{effect} has no setting {key}; xLights would ignore it'
+                + (f' (did you mean {", ".join(near)}?)' if near else ''))
+    v = str(value)
+    if v.startswith('Active='):
+        return None                     # a value curve
+    if s.get('choices') and v not in s['choices']:
+        return f'{key}="{v}" is not one of xLights\' choices: {", ".join(s["choices"])}'
+    if s.get('min') is not None and s.get('max') is not None:
+        try:
+            f = float(v)
+        except ValueError:
+            return f'{key}="{v}" should be a number from {s["min"]} to {s["max"]}'
+        if not s['min'] <= f <= s['max']:
+            return f'{key}={v} is outside xLights\' range {s["min"]} to {s["max"]}'
+    return None
+
+
+def show_effects(name=None):
+    cat = {n: e for n, e in sorted({v[0]: v[1] for v in catalog().values()}.items())}
+    if not cat:
+        die(f'no effect catalog at {CATALOG_PATH}')
+    if not name:
+        print(f'{len(cat)} xLights effects (references/effect-guide.md says what each looks like and '
+              f'where it works):')
+        for n, e in cat.items():
+            tag = ' (preset)' if n in PRESETS else ''
+            print(f'  {n}{tag}: {len(e["settings"])} settings')
+        print('Details of one: xsq_tool.py effects "Galaxy"')
+        return
+    n, e = catalog_effect(name)
+    if not e:
+        die(f'no effect "{name}"; close: {", ".join(difflib.get_close_matches(name, cat, n=4, cutoff=0.4))}')
+    print(f'{n}: settings xLights saves (a plan may use the short name, the panel label, or the key)')
+    if n in PRESETS:
+        print(f'  preset shortcuts: {", ".join(k for k in PRESETS[n] if not k.startswith("_"))}')
+    for k, s in sorted(e['settings'].items(), key=lambda kv: short_name(kv[0])):
+        bits = [s['kind']]
+        if s.get('choices'):
+            bits.append('one of: ' + ' | '.join(s['choices']))
+        if s.get('min') is not None:
+            bits.append(f'{s["min"]} to {s["max"]}')
+        if 'default' in s:
+            bits.append(f'default {s["default"]}')
+        if s.get('value_curve'):
+            bits.append('can follow a value curve')
+        label = f' "{s["label"].strip()}"' if s.get('label') else ''
+        print(f'  {short_name(k)}{label}  [{k}]  ' + '; '.join(bits))
+    if e.get('note'):
+        print('  note:', e['note'])
+
+
+def usage(paths):
+    """The owner's own effect vocabulary: which effects their sequences use, how often, on what."""
+    by_effect, props, total, seqs = Counter(), defaultdict(Counter), 0, defaultdict(set)
+    for p in paths:
+        try:
+            root = ET.parse(p).getroot()
+        except (ET.ParseError, OSError) as err:
+            print(f'skipped {p}: {err}')
+            continue
+        for eff in root.iter('Effect'):
+            if eff.get('name'):
+                seqs[eff.get('name')].add(p)
+        for el in root.iter('Element'):
+            if el.get('type') not in ('model', None):
+                continue
+            for eff in el.iter('Effect'):
+                name = eff.get('name')
+                if not name:
+                    continue
+                by_effect[name] += 1
+                props[name][el.get('name')] += 1
+                total += 1
+    if not total:
+        die('no effects found')
+    known = {v[0] for v in catalog().values()}
+    print(f'{total} effects in {len(paths)} sequence(s). The owner\'s vocabulary, most used first:')
+    for name, n in by_effect.most_common():
+        top = ', '.join(f'{p} ({c})' for p, c in props[name].most_common(4))
+        print(f'  {name}: in {len(seqs[name])} of {len(paths)} sequences, {n} times; most on {top}')
+    unused = sorted(known - {catalog_effect(n)[0] for n in by_effect})
+    print(f'Never used ({len(unused)}): {", ".join(unused)}')
+    print('Ask before bringing in an effect they never use; offer it in one short passage first.')
 
 
 def xlights_running():
@@ -426,22 +560,41 @@ class Plan:
     # settings -----------------------------------------------------------
     def settings_text(self, spec, where):
         kind = spec['effect']
+        cat_name, entry = catalog_effect(kind)
         if spec.get('settings'):
             base = settings_map(spec['settings'])
-        else:
-            if kind not in PRESETS:
-                self.errors.append(f'{where}: no preset for "{kind}"; copy its settings from a sequence with '
-                                   f'"xsq_tool.py dump --list --settings" and pass them as "settings"')
-                return ''
+            if entry:
+                for k in base:
+                    if k.startswith('E_') and k not in entry['settings']:
+                        self.notes.append(f'{where}: copied setting {k} is not in xLights\' {cat_name} panel '
+                                          f'(an older xLights name?); xLights may ignore it')
+        elif kind in PRESETS:
             base = {k: fmt(to_xlights(k, d)) for k, d in PRESETS[kind].values()}
+        elif entry:
+            base = {}                                # xLights' own defaults for anything not set below
+        else:
+            self.errors.append(f'{where}: "{kind}" is not an xLights effect (see "xsq_tool.py effects"); '
+                               f'or copy its settings from a sequence with "xsq_tool.py dump --list --settings"')
+            return ''
         for k, v in (spec.get('params') or {}).items():
-            if re.match(r'[ETB]_', k):
-                base[k] = fmt(v)                     # a raw xLights key: written exactly as given
-            elif kind in PRESETS and k in PRESETS[kind]:
-                base[PRESETS[kind][k][0]] = fmt(to_xlights(PRESETS[kind][k][0], v))
+            if kind in PRESETS and k in PRESETS[kind]:
+                key, v = PRESETS[kind][k][0], to_xlights(PRESETS[kind][k][0], v)
+            elif re.match(r'[ETBC]_', k):
+                key = k                              # a raw xLights key: written exactly as given
+            elif entry and catalog_key(entry, k):
+                key = catalog_key(entry, k)
             else:
-                self.errors.append(f'{where}: unknown parameter "{k}" for {kind} '
-                                   f'(known: {", ".join(x for x in PRESETS.get(kind, {}) if not x.startswith("_"))})')
+                known = [x for x in PRESETS.get(kind, {}) if not x.startswith('_')]
+                if entry:
+                    known += sorted({short_name(x) for x in entry['settings']} - set(known))
+                self.errors.append(f'{where}: unknown parameter "{k}" for {kind} (known: {", ".join(known)}; '
+                                   f'"xsq_tool.py effects \\"{cat_name or kind}\\"" shows each with its range)')
+                continue
+            problem = check_setting(entry, cat_name, key, v)
+            if problem:
+                self.errors.append(f'{where}: {problem}')
+                continue
+            base[key] = fmt(v)
         if spec.get('fade_in'):
             base['T_TEXTCTRL_Fadein'] = f"{float(spec['fade_in']):.2f}"
         if spec.get('fade_out'):
@@ -903,9 +1056,17 @@ def main():
     b = sub.add_parser('build', help='write the sequence a plan describes')
     b.add_argument('plan')
     b.add_argument('--force', action='store_true', help='overwrite "out" (scratch files only)')
+    e = sub.add_parser('effects', help='list every xLights effect, or the settings of one')
+    e.add_argument('name', nargs='?')
+    u = sub.add_parser('usage', help="which effects the owner's own sequences use, and on which props")
+    u.add_argument('xsq', nargs='+')
     a = ap.parse_args()
     if a.cmd == 'dump':
         dump(a)
+    elif a.cmd == 'effects':
+        show_effects(a.name)
+    elif a.cmd == 'usage':
+        usage(a.xsq)
     else:
         build(a.plan, check_only=(a.cmd == 'check'), force=getattr(a, 'force', False))
 

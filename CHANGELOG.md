@@ -1,5 +1,28 @@
 # Changes
 
+## 0.4.0 (2026-12-21): every xLights effect
+
+**New**
+- The skill now knows all 56 xLights effects, not just the 26 it had shortcuts for. Every setting
+  each effect saves (651 in all) was read from the xLights source, with its range and choices.
+  `xsq_tool.py effects` lists them; `xsq_tool.py effects "Galaxy"` shows one effect's settings.
+- A plan can use any effect and name a setting in plain words ("speed", "Flame Agility") as well
+  as by its xLights key. The builder refuses misspelt settings, choices xLights doesn't have and
+  values out of range, and suggests the right name, instead of writing something xLights would
+  quietly ignore.
+- `references/effect-guide.md`: what each effect looks like, which prop shapes it suits and which
+  musical moments it often fits. It's a starting map; your own rules always win.
+- `xsq_tool.py usage`: which effects your own sequences use, how often and on which props, and
+  which you've never used. The skill builds mostly from your vocabulary and brings in a new
+  effect one at a time, asking first.
+- Optional song brief: paste a description of the song's story, feel, movement and colours (from
+  another AI or your own notes), or ask for one. It's used as a suggestion, never a rule. Thanks
+  to the tester who suggested it.
+
+**Fixed**
+- Fill effects carried a setting that belongs to Wave, which xLights ignored. Ripple's default
+  draw style is now a name xLights recognises (same look as before).
+
 ## 0.3.0 (2026-12-21): first tester feedback
 
 Thanks to the first tester, who has sequenced with AI for two years, for two detailed rounds of

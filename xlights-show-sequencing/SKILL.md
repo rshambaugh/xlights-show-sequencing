@@ -105,6 +105,9 @@ the owner had already hand-built many of the faces and effects, and the AI never
    analysis/beats.txt`, add `--list --settings` for each effect's exact settings). Read the
    patterns, not the single effects: which prop answers which instrument, what repeats on every hit,
    what changes at section edges, how long washes run, what the ending does.
+   Run `scripts/xsq_tool.py usage <their .xsq files>` across all their hand-built sequences: it
+   lists the effects they use (in how many sequences, on which props) and the ones they never use.
+   That list is their effect vocabulary.
 3. Write the techniques into the playbook as theirs, and build from them: reuse their hit grids and
    settings where they fit. Hand-placed hits are often 50-150 ms off the beat; keep the pattern and
    snap each hit to the measured beat or half beat.
@@ -150,6 +153,16 @@ energy level, and how it hands off to the next phrase. Plan a verse look, a chor
 variations, a bridge with its own role, and save the biggest looks for the biggest moments.
 Describe each passage the way a viewer in the street will feel it. Instrumentals: give each
 instrument its own part of the display, the way each singer owns a face.
+
+**Song brief (optional).** Offer once per song: "Want to give me a song brief: the story, the
+feel, how it moves, colour ideas? You can paste one from another AI, or I'll write one." Testers
+found this helps. Use it as a suggestion for each section's mood, motion and colours; it never
+overrides the owner's rules, palette or layout. Save it as `analysis/song-brief.md`.
+
+**Choosing effects.** xLights has 56 effects; `references/effect-guide.md` says what each looks
+like, which prop shapes it suits and which musical moments it fits. Build mostly from the owner's
+own vocabulary (Step 0b), and bring in an effect they've never used one at a time, in a short
+passage, asking first. `scripts/xsq_tool.py effects "Name"` gives any effect's exact settings.
 
 ## Step 3: build a short passage, check it, then extend
 
