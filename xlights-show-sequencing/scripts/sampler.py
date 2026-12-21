@@ -61,6 +61,9 @@ ROLE_WORDS = {'mega_tree': ['mega', 'tree'], 'tree': ['tree', 'mini'], 'arch': [
 
 
 def batch_dir(show, name):
+    # one plain folder name: the sampler creates and replaces files in it, so it must stay inside .ai-draft/samples
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}', name or '') or '..' in name:
+        sys.exit(f'--name "{name}": use a short plain name (letters, numbers, spaces, - _ .), no folders')
     return Path(show).resolve() / '.ai-draft' / 'samples' / name
 
 
@@ -207,9 +210,18 @@ def grid_of(attrs, nodes):
             rows = max(r_ for _, r_ in pos.values()) + 1
             return cols, rows, [pos.get(i, (0, 0)) for i in range(nodes)]
     p1, p2 = int(attrs.get('parm1') or 1), int(attrs.get('parm2') or 1)
-    if ('tree' in t or 'matrix' in t) and p1 > 1 and p1 * p2 >= nodes * 0.9:
-        cols, rows = p1, max(1, nodes // p1)
-        return cols, rows, [(i // rows, rows - 1 - (i % rows) if 'tree' in t else i % rows) for i in range(nodes)]
+    p3 = max(1, min(int(attrs.get('parm3') or 1), p2))
+    if ('tree' in t or 'matrix' in t) and p1 * p2 >= nodes * 0.9 and p1 * p3 > 1:
+        # as MatrixModel.cpp: strands = strings x strands per string, each strand parm2/parm3 pixels, nodes in
+        # strand order, folding back and forth within a string. A Horiz Matrix is the same grid on its side.
+        strands, per = p1 * p3, max(1, p2 // p3)
+        pos = []
+        for i in range(nodes):
+            x, y = divmod(i, per)
+            x = min(x, strands - 1)
+            up = y if (x % p3) % 2 == 0 else per - 1 - y        # height from the bottom
+            pos.append((up, x) if 'horiz' in t else (x, per - 1 - up))
+        return (per, strands, pos) if 'horiz' in t else (strands, per, pos)
     return nodes, 1, [(i, 0) for i in range(nodes)]
 
 
@@ -450,9 +462,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not rng or not path.exists() or path.suffix != '.mp4':
             return super().send_head()
         size = path.stat().st_size
-        m = re.match(r'bytes=(\d*)-(\d*)', rng)
-        a = int(m.group(1)) if m and m.group(1) else 0
-        b = int(m.group(2)) if m and m.group(2) else size - 1
+        m = re.fullmatch(r'bytes=(\d*)-(\d*)', rng.strip())
+        if m and m.group(1):                                   # bytes=a- or bytes=a-b
+            a = int(m.group(1))
+            b = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+        elif m and m.group(2):                                 # bytes=-n: the last n bytes
+            a, b = max(0, size - int(m.group(2))), size - 1
+        else:
+            a, b = 1, 0
+        if a > b or a >= size:
+            self.send_response(416)
+            self.send_header('Content-Range', f'bytes */{size}')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
         f = open(path, 'rb')
         f.seek(a)
         self.send_response(206)

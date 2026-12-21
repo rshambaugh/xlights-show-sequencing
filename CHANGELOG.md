@@ -1,5 +1,14 @@
 # Changes
 
+## 0.7.1 (2026-12-21)
+
+**Fixed** (from a review of 0.7.0)
+- A sample round's name must be a plain folder name, so the sampler can't write or replace files
+  outside the hidden samples folder.
+- The rating page answers video jump requests correctly, including bad and past-the-end ones.
+- The pixel view lays out matrices and trees the way xLights does: horizontal matrices on their
+  side, and strings split into several strands.
+
 ## 0.7.0 (2026-12-21): see and rate effects
 
 **New**
