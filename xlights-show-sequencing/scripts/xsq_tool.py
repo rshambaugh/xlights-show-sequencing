@@ -248,6 +248,53 @@ def show_effects(name=None):
         print(f'  {short_name(k)}{label}  [{k}]  ' + '; '.join(bits))
     if e.get('note'):
         print('  note:', e['note'])
+    m = effect_notes().get(n)
+    if m:
+        print(f'\nWhat it looks like: {m["looks"]}')
+        print('What each setting does:')
+        for k, note in sorted(m['settings'].items(), key=lambda kv: short_name(kv[0])):
+            print(f'  {short_name(k)}: {note}')
+        for r in m['recipes']:
+            print(f'  recipe, {r.get("moment")} on {r.get("prop")}: '
+                  + ', '.join(f'{short_name(k)}={v}' for k, v in r['settings'].items()) + f'. {r.get("why", "")}')
+        for t in m['traps']:
+            print(f'  trap: {t}')
+
+
+# Keys never filled from the panel default, because their mere presence changes what xLights does:
+# a Faces mouth shape (even the default "AI") makes xLights hold that one shape and ignore the lyric
+# timing track (FacesEffect.cpp: the track is read only when the phoneme is empty).
+NO_DEFAULT = {'E_CHOICE_Faces_Phoneme'}
+
+NOTES_PATH = CATALOG_PATH.parent / 'effect-settings.json'
+_NOTES = None
+
+
+def effect_notes():
+    """What each setting does on screen, recipes and traps (references/effect-settings.json)."""
+    global _NOTES
+    if _NOTES is None:
+        try:
+            _NOTES = json.loads(NOTES_PATH.read_text())['effects']
+        except (OSError, ValueError, KeyError):
+            _NOTES = {}
+    return _NOTES
+
+
+def show_recipes(words):
+    """Recipes whose moment, prop or reason mention every word given (e.g. "build" "mega tree")."""
+    want = [w.lower() for w in words]
+    hits = 0
+    for n, m in sorted(effect_notes().items()):
+        for r in m['recipes']:
+            text = f'{n} {r.get("moment", "")} {r.get("prop", "")} {r.get("why", "")}'.lower()
+            if all(w in text for w in want):
+                hits += 1
+                print(f'{n}, {r.get("moment")} on {r.get("prop")}: '
+                      + ', '.join(f'{short_name(k)}={v}' for k, v in r['settings'].items()) + f'. {r.get("why", "")}')
+    if not hits:
+        print('no recipe mentions all of: ' + ', '.join(words) + '. Try fewer words, or read '
+              'references/effect-settings.md.')
 
 
 def usage(paths):
@@ -568,10 +615,15 @@ class Plan:
                     if k.startswith('E_') and k not in entry['settings']:
                         self.notes.append(f'{where}: copied setting {k} is not in xLights\' {cat_name} panel '
                                           f'(an older xLights name?); xLights may ignore it')
-        elif kind in PRESETS:
-            base = {k: fmt(to_xlights(k, d)) for k, d in PRESETS[kind].values()}
-        elif entry:
-            base = {}                                # xLights' own defaults for anything not set below
+        elif kind in PRESETS or entry:
+            # Start from the panel's defaults: xLights' render code has its OWN fallback for a missing key,
+            # and it often differs (a Shockwave with no radius keys never grows; a Wave with no count is a flat
+            # line; a Twinkle with no style uses the old render method). Then the preset, then the plan.
+            base = {k: fmt(s['default']) for k, s in (entry or {}).get('settings', {}).items()
+                    if 'default' in s and s.get('kind') != 'notebook' and s['default'] not in (None, '')
+                    and k not in NO_DEFAULT}
+            if kind in PRESETS:
+                base.update({k: fmt(to_xlights(k, d)) for k, d in PRESETS[kind].values()})
         else:
             self.errors.append(f'{where}: "{kind}" is not an xLights effect (see "xsq_tool.py effects"); '
                                f'or copy its settings from a sequence with "xsq_tool.py dump --list --settings"')
@@ -1060,11 +1112,15 @@ def main():
     e.add_argument('name', nargs='?')
     u = sub.add_parser('usage', help="which effects the owner's own sequences use, and on which props")
     u.add_argument('xsq', nargs='+')
+    rc = sub.add_parser('recipes', help='settings recipes by moment and prop, e.g. recipes build "mega tree"')
+    rc.add_argument('words', nargs='+')
     a = ap.parse_args()
     if a.cmd == 'dump':
         dump(a)
     elif a.cmd == 'effects':
         show_effects(a.name)
+    elif a.cmd == 'recipes':
+        show_recipes(a.words)
     elif a.cmd == 'usage':
         usage(a.xsq)
     else:

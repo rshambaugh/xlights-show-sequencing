@@ -2,8 +2,10 @@
  "_about": "Effect settings xLights saves, read from the xLights source by build_effect_catalog.py. What xLights accepts, not when to use it: see effect-guide.md.",
  "effects": {
   "Adjust": {
+   "new_effect_defaults_from": "effects/AdjustEffect.cpp",
    "settings": {
     "E_CHOICE_Action": {
+     "default": "None",
      "kind": "choice"
     },
     "E_SPINCTRL_Count": {
@@ -40,6 +42,7 @@
    "source": "effects/AdjustPanel.cpp"
   },
   "Bars": {
+   "new_effect_defaults_from": "effects/BarsEffect.cpp",
    "settings": {
     "E_CHECKBOX_Bars_3D": {
      "default": 0,
@@ -110,6 +113,7 @@
    "source": "effects/BarsPanel.cpp"
   },
   "Butterfly": {
+   "new_effect_defaults_from": "effects/ButterflyEffect.cpp",
    "settings": {
     "E_CHOICE_Butterfly_Colors": {
      "choices": [
@@ -164,6 +168,7 @@
    "source": "effects/ButterflyPanel.cpp"
   },
   "Candle": {
+   "new_effect_defaults_from": "effects/CandleEffect.cpp",
    "settings": {
     "E_CHECKBOX_PerNode": {
      "default": 0,
@@ -211,6 +216,7 @@
    "source": "effects/CandlePanel.cpp"
   },
   "Circles": {
+   "new_effect_defaults_from": "effects/CirclesEffect.cpp",
    "settings": {
     "E_CHECKBOX_Circles_Bounce": {
      "default": 0,
@@ -304,6 +310,7 @@
    "source": "effects/CirclesPanel.cpp"
   },
   "Color Wash": {
+   "new_effect_defaults_from": "effects/ColorWashEffect.cpp",
    "settings": {
     "E_CHECKBOX_ColorWash_CircularPalette": {
      "default": 0,
@@ -342,6 +349,7 @@
    "source": "effects/ColorWashPanel.cpp"
   },
   "Curtain": {
+   "new_effect_defaults_from": "effects/CurtainEffect.cpp",
    "settings": {
     "E_CHECKBOX_Curtain_Repeat": {
      "default": 0,
@@ -392,6 +400,7 @@
    "source": "effects/CurtainPanel.cpp"
   },
   "DMX": {
+   "new_effect_defaults_from": "effects/DMXEffect.cpp",
    "settings": {
     "E_CHECKBOX_INVDMX1": {
      "default": 0,
@@ -1021,6 +1030,7 @@
    "source": "effects/DMXPanel.cpp"
   },
   "Duplicate": {
+   "new_effect_defaults_from": "effects/DuplicateEffect.cpp",
    "settings": {
     "E_CHECKBOX_Duplicate_Override_Buffer": {
      "default": 0,
@@ -1055,6 +1065,7 @@
    "source": "effects/DuplicatePanel.cpp"
   },
   "Faces": {
+   "new_effect_defaults_from": "effects/FacesEffect.cpp",
    "settings": {
     "E_CHECKBOX_Faces_Fade": {
      "default": 0,
@@ -1155,6 +1166,7 @@
    "source": "effects/FacesPanel.cpp"
   },
   "Fan": {
+   "new_effect_defaults_from": "effects/FanEffect.cpp",
    "settings": {
     "E_CHECKBOX_Fan_Blend_Edges": {
      "default": 1,
@@ -1197,7 +1209,7 @@
      "value_curve": true
     },
     "E_SLIDER_Fan_Blade_Width": {
-     "default": 50,
+     "default": 100,
      "kind": "slider",
      "label": "Width:",
      "max": 100,
@@ -1288,6 +1300,7 @@
    "source": "effects/FanPanel.cpp"
   },
   "Fill": {
+   "new_effect_defaults_from": "effects/FillEffect.cpp",
    "settings": {
     "E_CHECKBOX_Fill_Color_Time": {
      "default": 0,
@@ -1351,6 +1364,7 @@
    "source": "effects/FillPanel.cpp"
   },
   "Fire": {
+   "new_effect_defaults_from": "effects/FireEffect.cpp",
    "settings": {
     "E_CHECKBOX_Fire_GrowWithMusic": {
      "default": 0,
@@ -1396,6 +1410,7 @@
    "source": "effects/FirePanel.cpp"
   },
   "Fireworks": {
+   "new_effect_defaults_from": "effects/FireworksEffect.cpp",
    "settings": {
     "E_CHECKBOX_FIRETIMING": {
      "default": 0,
@@ -1511,6 +1526,7 @@
    "source": "effects/FireworksPanel.cpp"
   },
   "Galaxy": {
+   "new_effect_defaults_from": "effects/GalaxyEffect.cpp",
    "settings": {
     "E_CHECKBOX_Galaxy_Blend_Edges": {
      "default": 1,
@@ -1625,6 +1641,7 @@
    "source": "effects/GalaxyPanel.cpp"
   },
   "Garlands": {
+   "new_effect_defaults_from": "effects/GarlandsEffect.cpp",
    "settings": {
     "E_CHOICE_Garlands_Direction": {
      "choices": [
@@ -1667,6 +1684,7 @@
    "source": "effects/GarlandsPanel.cpp"
   },
   "Glediator": {
+   "new_effect_defaults_from": "effects/GlediatorEffect.cpp",
    "settings": {
     "E_CHOICE_Glediator_DurationTreatment": {
      "choices": [
@@ -1685,6 +1703,7 @@
    "source": "effects/GlediatorPanel.cpp"
   },
   "Guitar": {
+   "new_effect_defaults_from": "effects/GuitarEffect.cpp",
    "settings": {
     "E_CHECKBOX_Collapse": {
      "default": 0,
@@ -1751,12 +1770,12 @@
    "source": "effects/GuitarPanel.cpp"
   },
   "Kaleidoscope": {
+   "new_effect_defaults_from": "effects/KaleidoscopeEffect.cpp",
    "settings": {
     "E_CHOICE_Kaleidoscope_Type": {
      "choices": [
       "Triangle",
-      "Square",
-      "Hexagon"
+      "Square"
      ],
      "default": "Triangle",
      "kind": "choice"
@@ -1793,6 +1812,7 @@
    "source": "effects/KaleidoscopePanel.cpp"
   },
   "Life": {
+   "new_effect_defaults_from": "effects/LifeEffect.cpp",
    "settings": {
     "E_SLIDER_Life_Count": {
      "default": 50,
@@ -1819,6 +1839,7 @@
    "source": "effects/LifePanel.cpp"
   },
   "Lightning": {
+   "new_effect_defaults_from": "effects/LightningEffect.cpp",
    "settings": {
     "E_CHECKBOX_ForkedLightning": {
      "default": 0,
@@ -1883,6 +1904,7 @@
    "source": "effects/LightningPanel.cpp"
   },
   "Lines": {
+   "new_effect_defaults_from": "effects/LinesEffect.cpp",
    "settings": {
     "E_CHECKBOX_Lines_FadeTrails": {
      "default": 1,
@@ -1927,6 +1949,7 @@
    "source": "effects/LinesPanel.cpp"
   },
   "Liquid": {
+   "new_effect_defaults_from": "effects/LiquidEffect.cpp",
    "settings": {
     "E_CHECKBOX_BottomBarrier": {
      "default": 1,
@@ -2246,6 +2269,7 @@
    "source": "effects/LiquidPanel.cpp"
   },
   "Marquee": {
+   "new_effect_defaults_from": "effects/MarqueeEffect.cpp",
    "settings": {
     "E_CHECKBOX_Marquee_PixelOffsets": {
      "default": 0,
@@ -2359,6 +2383,7 @@
    "source": "effects/MarqueePanel.cpp"
   },
   "Meteors": {
+   "new_effect_defaults_from": "effects/MeteorsEffect.cpp",
    "settings": {
     "E_CHECKBOX_FadeWithDistance": {
      "default": 0,
@@ -2453,6 +2478,7 @@
    "source": "effects/MeteorsPanel.cpp"
   },
   "Morph": {
+   "new_effect_defaults_from": "effects/MorphEffect.cpp",
    "settings": {
     "E_CHECKBOX_Morph_AutoRepeat": {
      "default": 0,
@@ -2607,6 +2633,7 @@
    "source": "effects/MorphPanel.cpp"
   },
   "Moving Head": {
+   "new_effect_defaults_from": "effects/MovingHeadEffect.cpp",
    "settings": {
     "E_CHECKBOX_AUTO_SHUTTER": {
      "default": 0,
@@ -2624,7 +2651,7 @@
      "label": "Ignore Tilt"
     },
     "E_SLIDER_MHCycles": {
-     "default": 1,
+     "default": 10,
      "kind": "slider",
      "label": "Cycles:",
      "max": 100,
@@ -2710,6 +2737,7 @@
    "source": "effects/MovingHeadPanel.cpp"
   },
   "Music Effect": {
+   "new_effect_defaults_from": "effects/MusicEffect.cpp",
    "settings": {
     "E_CHECKBOX_Music_Fade": {
      "default": 0,
@@ -2798,6 +2826,7 @@
    "source": "effects/MusicPanel.cpp"
   },
   "Off": {
+   "new_effect_defaults_from": null,
    "settings": {
     "E_CHOICE_Off_Style": {
      "choices": [
@@ -2813,6 +2842,7 @@
    "source": "effects/OffPanel.cpp"
   },
   "On": {
+   "new_effect_defaults_from": "effects/OnEffect.cpp",
    "settings": {
     "E_CHECKBOX_On_Shimmer": {
      "default": 0,
@@ -2852,6 +2882,7 @@
    "source": "effects/OnPanel.cpp"
   },
   "Piano": {
+   "new_effect_defaults_from": "effects/PianoEffect.cpp",
    "settings": {
     "E_CHECKBOX_Piano_FadeNotes": {
      "default": 0,
@@ -2909,6 +2940,7 @@
    "source": "effects/PianoPanel.cpp"
   },
   "Pictures": {
+   "new_effect_defaults_from": "effects/PicturesEffect.cpp",
    "settings": {
     "E_CHECKBOX_LoopGIF": {
      "default": 0,
@@ -3049,6 +3081,7 @@
    "source": "effects/PicturesPanel.cpp"
   },
   "Pinwheel": {
+   "new_effect_defaults_from": "effects/PinwheelEffect.cpp",
    "settings": {
     "E_CHECKBOX_Pinwheel_Rotation": {
      "default": 1,
@@ -3071,7 +3104,7 @@
       "Old Render Method",
       "New Render Method"
      ],
-     "default": "Old Render Method",
+     "default": "New Render Method",
      "kind": "choice",
      "label": "Style"
     },
@@ -3142,6 +3175,7 @@
    "source": "effects/PinwheelPanel.cpp"
   },
   "Plasma": {
+   "new_effect_defaults_from": "effects/PlasmaEffect.cpp",
    "settings": {
     "E_CHOICE_Plasma_Color": {
      "choices": [
@@ -3181,6 +3215,7 @@
    "source": "effects/PlasmaPanel.cpp"
   },
   "Ripple": {
+   "new_effect_defaults_from": "effects/RippleEffect.cpp",
    "settings": {
     "E_CHECKBOX_Ripple3D": {
      "default": 0,
@@ -3335,6 +3370,7 @@
    "source": "effects/RipplePanel.cpp"
   },
   "Servo": {
+   "new_effect_defaults_from": "effects/ServoEffect.cpp",
    "settings": {
     "E_CHECKBOX_16bit": {
      "default": 1,
@@ -3377,6 +3413,7 @@
    "source": "effects/ServoPanel.cpp"
   },
   "Shader": {
+   "new_effect_defaults_from": "effects/ShaderEffect.cpp",
    "settings": {
     "E_SLIDER_Shader_Speed": {
      "default": 100,
@@ -3416,9 +3453,10 @@
    "source": "effects/ShaderPanel.cpp"
   },
   "Shape": {
+   "new_effect_defaults_from": "effects/ShapeEffect.cpp",
    "settings": {
     "E_CHECKBOX_Shape_FadeAway": {
-     "default": 0,
+     "default": 1,
      "kind": "checkbox",
      "label": "Fade Away"
     },
@@ -3438,12 +3476,12 @@
      "label": "Hold Color"
     },
     "E_CHECKBOX_Shape_RandomInitial": {
-     "default": 0,
+     "default": 1,
      "kind": "checkbox",
      "label": "Random initial shape sizes"
     },
     "E_CHECKBOX_Shape_RandomLocation": {
-     "default": 0,
+     "default": 1,
      "kind": "checkbox",
      "label": "Random Location"
     },
@@ -3558,7 +3596,7 @@
      "min": 0
     },
     "E_SLIDER_Shape_StartSize": {
-     "default": 5,
+     "default": 1,
      "kind": "slider",
      "label": "Start Size",
      "max": 100,
@@ -3566,7 +3604,7 @@
      "value_curve": true
     },
     "E_SLIDER_Shape_Thickness": {
-     "default": 3,
+     "default": 1,
      "kind": "slider",
      "label": "Thickness",
      "max": 100,
@@ -3618,6 +3656,7 @@
    "source": "effects/ShapePanel.cpp"
   },
   "Shimmer": {
+   "new_effect_defaults_from": "effects/ShimmerEffect.cpp",
    "settings": {
     "E_CHECKBOX_PRE_2017_7": {
      "default": 0,
@@ -3649,6 +3688,7 @@
    "source": "effects/ShimmerPanel.cpp"
   },
   "Shockwave": {
+   "new_effect_defaults_from": "effects/ShockwaveEffect.cpp",
    "settings": {
     "E_CHECKBOX_Shockwave_Blend_Edges": {
      "default": 1,
@@ -3736,6 +3776,7 @@
    "also_called": [
     "SingleStrand"
    ],
+   "new_effect_defaults_from": "effects/SingleStrandEffect.cpp",
    "settings": {
     "E_CHECKBOX_Chase_Group_All": {
      "default": 0,
@@ -3785,9 +3826,11 @@
      "label": "Colors  "
     },
     "E_CHOICE_SingleStrand_FX": {
+     "default": "Fireworks 1D",
      "kind": "choice"
     },
     "E_CHOICE_SingleStrand_FX_Palette": {
+     "default": "* Colors Only",
      "kind": "choice"
     },
     "E_CHOICE_Skips_Direction": {
@@ -3887,6 +3930,7 @@
    "source": "effects/SingleStrandPanel.cpp"
   },
   "Sketch": {
+   "new_effect_defaults_from": "effects/SketchEffect.cpp",
    "settings": {
     "E_CHECKBOX_MotionEnabled": {
      "default": 0,
@@ -3899,6 +3943,7 @@
    "also_called": [
     "Snowflakes"
    ],
+   "new_effect_defaults_from": "effects/SnowflakesEffect.cpp",
    "settings": {
     "E_CHOICE_Falling": {
      "choices": [
@@ -3946,6 +3991,7 @@
    "also_called": [
     "Snowstorm"
    ],
+   "new_effect_defaults_from": "effects/SnowstormEffect.cpp",
    "settings": {
     "E_SLIDER_Snowstorm_Count": {
      "default": 50,
@@ -3972,6 +4018,7 @@
    "source": "effects/SnowstormPanel.cpp"
   },
   "Spirals": {
+   "new_effect_defaults_from": "effects/SpiralsEffect.cpp",
    "settings": {
     "E_CHECKBOX_Spirals_3D": {
      "default": 0,
@@ -4029,6 +4076,7 @@
    "source": "effects/SpiralsPanel.cpp"
   },
   "Spirograph": {
+   "new_effect_defaults_from": "effects/SpirographEffect.cpp",
    "settings": {
     "E_SLIDER_Spirograph_R": {
      "default": 20,
@@ -4089,6 +4137,7 @@
    "source": "effects/SpirographPanel.cpp"
   },
   "State": {
+   "new_effect_defaults_from": "effects/StateEffect.cpp",
    "settings": {
     "E_CHOICE_State_Color": {
      "choices": [
@@ -4131,6 +4180,7 @@
    "source": "effects/StatePanel.cpp"
   },
   "Strobe": {
+   "new_effect_defaults_from": "effects/StrobeEffect.cpp",
    "settings": {
     "E_CHECKBOX_Strobe_Music": {
      "default": 0,
@@ -4162,6 +4212,7 @@
    "source": "effects/StrobePanel.cpp"
   },
   "Tendril": {
+   "new_effect_defaults_from": "effects/TendrilEffect.cpp",
    "settings": {
     "E_CHOICE_Tendril_Movement": {
      "choices": [
@@ -4176,7 +4227,7 @@
       "Music Circle",
       "Manual"
      ],
-     "default": "Circle",
+     "default": "Random",
      "kind": "choice",
      "label": "Movement"
     },
@@ -4274,6 +4325,7 @@
    "source": "effects/TendrilPanel.cpp"
   },
   "Text": {
+   "new_effect_defaults_from": "effects/TextEffect.cpp",
    "settings": {
     "E_CHECKBOX_TextNoRepeat": {
      "default": 0,
@@ -4406,6 +4458,7 @@
    "source": "effects/TextPanel.cpp"
   },
   "Tree": {
+   "new_effect_defaults_from": "effects/TreeEffect.cpp",
    "settings": {
     "E_CHECKBOX_Tree_ShowLights": {
      "default": 0,
@@ -4430,6 +4483,7 @@
    "source": "effects/TreePanel.cpp"
   },
   "Twinkle": {
+   "new_effect_defaults_from": "effects/TwinkleEffect.cpp",
    "settings": {
     "E_CHECKBOX_Twinkle_ReRandom": {
      "default": 0,
@@ -4446,7 +4500,7 @@
       "Old Render Method",
       "New Render Method"
      ],
-     "default": "Old Render Method",
+     "default": "New Render Method",
      "kind": "choice"
     },
     "E_SLIDER_Twinkle_Count": {
@@ -4469,6 +4523,7 @@
    "source": "effects/TwinklePanel.cpp"
   },
   "VU Meter": {
+   "new_effect_defaults_from": "effects/VUMeterEffect.cpp",
    "settings": {
     "E_CHECKBOX_Regex": {
      "default": 0,
@@ -4563,6 +4618,7 @@
       "Note Level Bar",
       "Note Level Random Bar"
      ],
+     "default": "Waveform",
      "kind": "choice",
      "label": "Type"
     },
@@ -4570,7 +4626,7 @@
      "kind": "filepickerctrl"
     },
     "E_SLIDER_VUMeter_Bars": {
-     "default": 20,
+     "default": 6,
      "kind": "slider",
      "label": "Bars",
      "max": 100,
@@ -4631,6 +4687,7 @@
    "source": "effects/VUMeterPanel.cpp"
   },
   "Video": {
+   "new_effect_defaults_from": "effects/VideoEffect.cpp",
    "settings": {
     "E_CHECKBOX_SynchroniseWithAudio": {
      "default": 0,
@@ -4729,6 +4786,7 @@
    "source": "effects/VideoPanel.cpp"
   },
   "Warp": {
+   "new_effect_defaults_from": "effects/WarpEffect.cpp",
    "settings": {
     "E_CHOICE_Warp_Treatment_APPLYLAST": {
      "choices": [
@@ -4736,6 +4794,7 @@
       "in",
       "out"
      ],
+     "default": "constant",
      "kind": "choice"
     },
     "E_CHOICE_Warp_Type": {
@@ -4754,6 +4813,7 @@
       "copy",
       "flip"
      ],
+     "default": "water drops",
      "kind": "choice"
     },
     "E_SLIDER_Warp_Cycle_Count": {
@@ -4814,6 +4874,7 @@
    "source": "effects/WarpPanel.cpp"
   },
   "Wave": {
+   "new_effect_defaults_from": "effects/WaveEffect.cpp",
    "settings": {
     "E_CHECKBOX_Mirror_Wave": {
      "default": 0,

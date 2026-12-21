@@ -83,7 +83,8 @@ Motion on trees and round props
 - **Fan**: rays sweeping out from a point. Hits and builds.
 - **Galaxy**: a spiral arm sweeping round. Dramatic builds.
 - **Garlands**: swags stacking up the prop. Gentle, festive.
-- **Tree**: branch-style pattern made for trees.
+- **Tree**: branch-style pattern made for trees. It only moves with Show Lights on, and uses palette
+  colour 1.
 - **Ripple**: shapes expanding or imploding. Hits.
 - **Shockwave**: a ring expanding from a point. Big hits and drops, best on whole-display groups.
 - **Wave**: a moving wave (sine, triangle, and more). Flowing melodies; trees, arches as a group.
@@ -92,7 +93,8 @@ Picture-style (matrices and big 2D groups)
 - **Plasma**: a flowing organic colour field. Ambient.
 - **Fire**: flames. Intense or warm moments.
 - **Butterfly**: psychedelic colour patterns. Textures.
-- **Kaleidoscope**: mirrored patterns of what's beneath or its own. Psychedelic sections.
+- **Kaleidoscope**: mirrors the layers beneath it (it has no pattern of its own), and only with the
+  layer's Canvas option on. Triangle or Square. Psychedelic sections.
 - **Liquid**: a fluid particle simulation. Flowing; slow to render.
 - **Life**: patterns from the Game of Life. Quirky texture.
 - **Lines**: bouncing lines. Energetic.

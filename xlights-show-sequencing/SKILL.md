@@ -167,7 +167,15 @@ overrides the owner's rules, palette or layout. Save it as `analysis/song-brief.
 **Choosing effects.** xLights has 56 effects; `references/effect-guide.md` says what each looks
 like, which prop shapes it suits and which musical moments it fits. Build mostly from the owner's
 own vocabulary (Step 0b), and bring in an effect they've never used one at a time, in a short
-passage, asking first. `scripts/xsq_tool.py effects "Name"` gives any effect's exact settings.
+passage, asking first. **Recommend settings, not just an effect name.** For each moment and prop,
+pick the effect and then the settings that make it fit: speed to the tempo, direction to the travel,
+count and size to the prop, from `references/effect-settings.md` (what every setting of every
+effect does on screen, recipes by moment and prop, and traps that make an effect look broken). It
+is large: never read it whole. Read one effect's section (search for `## Name`), or use the two
+commands below.
+`scripts/xsq_tool.py effects "Name"` prints one effect's settings with ranges and what each does;
+`scripts/xsq_tool.py recipes build "mega tree"` finds recipes by moment and prop. Say in a line why
+you chose those settings, so the owner can steer.
 
 ## Step 3: build a short passage, check it, then extend
 

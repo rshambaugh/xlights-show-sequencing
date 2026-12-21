@@ -1,5 +1,27 @@
 # Changes
 
+## 0.6.0 (2026-12-21): what every effect setting does
+
+**New**
+- `references/effect-settings.md`: for all 56 xLights effects, what it looks like from the street,
+  what each of its settings changes on screen (low vs high, when to change it), starting settings
+  for common moments and props, and traps (settings that do nothing, labels that say one thing and
+  do another, combinations that look broken). Read from the xLights render code; anything the code
+  didn't settle is marked (unverified).
+- The skill now recommends settings, not just an effect, and says why in a line.
+- `xsq_tool.py effects "Name"` now also prints what each setting does, the recipes and the traps.
+  `xsq_tool.py recipes build "mega tree"` finds starting settings by moment and prop.
+
+**Fixed**
+- Effects built without a preset now get every setting xLights gives a new effect. Before, missing
+  settings fell back to xLights' internal values, which often differ: a Shockwave ring never grew,
+  a Wave was a flat line, a Morph ran from 0 to 0, a Twinkle used the old render method.
+- The catalog's defaults now come from what xLights sets on a new effect, not only from the panel
+  (Twinkle, Pinwheel, Shape, Fan, VU Meter and others).
+- Kaleidoscope no longer offers "Hexagon": it's switched off in xLights and draws nothing.
+- Singing faces never get a fixed mouth shape by default (it would make xLights ignore the lyric
+  timing track).
+
 ## 0.5.1 (2026-12-21): colour changes every bar or two
 
 - The show check now measures how long each part of the display keeps one colour, in bars (from
