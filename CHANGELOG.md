@@ -1,5 +1,40 @@
 # Changes
 
+## 0.8.0 (2026-12-21): does the show answer the music?
+
+**New**
+- **The phrase score.** The AI now writes down what the music asks for at each moment
+  (`analysis/phrase-score.json`): which part of the display leads each phrase, and where the look,
+  the colour or the amount of light should change. `scripts/score_check.py` then checks the
+  rendered show and reports each one as seen, missing or can't-tell, with what it measured. A
+  missing change is a place to watch with the audio, not a failure. See
+  `references/phrase-score.md`.
+- **Every recipe was rendered in xLights.** All 171 recipes in the settings guide were rendered on
+  a made-up show (`tools/recipe_check.py`, for people changing the skill): 148 light up and move,
+  3 hold still on purpose, 20 need a picture, video or file of yours and were skipped, and none
+  are dark. That run found and fixed these:
+  - Fan, Galaxy and Shockwave lost their "Scale to Buffer" setting because new sequences were
+    marked with an old xLights version. New sequences now take your layout's version, never newer
+    than the xLights on your computer.
+  - Guitar, Piano and Text recipes now say which timing track they need, and the builder stops if
+    a recipe's blank (like `<the owner's note track>`) wasn't filled in.
+  - Settings can ramp across an effect (`"ramp 0 100"`), which two Fill recipes needed.
+  - Text lyrics need a lyric track made by xLights' lyric import. That's now a listed trap.
+  - The false "one row" warning on sideways Bars and Fill is gone.
+- **Anonymous check report.** `show_check.py --report-anon` prints the scores and counts with no
+  prop names, file paths or audio, so it's safe to paste into an issue.
+- **Tests.** `python3 tests/run.py` runs 36 tests on five made-up layouts, including a privacy
+  check of the whole repo.
+
+**Changed**
+- The download is smaller (211 KB, was 267 KB). The long settings guide moved out of the skill to
+  `docs/effect-settings.md`. The AI reads effect settings with `xsq_tool.py effects "Name"`.
+- SKILL.md is shorter. DMX, older mixes and the Vamp plugins moved into the reference guides.
+
+**Fixed**
+- The sampler's pixel view read 2026 layouts as one long line. It now reads xLights 2026's
+  attribute names (strings, nodes, strands, direction).
+
 ## 0.7.2 (2026-12-21)
 
 **Fixed**
