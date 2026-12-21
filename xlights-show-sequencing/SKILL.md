@@ -156,8 +156,9 @@ Describe each passage the way a viewer in the street will feel it. Instrumentals
 instrument its own part of the display, the way each singer owns a face. **Name it in the score
 and in the plan**: which sound owns which of the owner's street groups (their own group names:
 Left House, Garage, Porch, the back row of arches), written as plan `"leads"`, e.g.
-`[{"sound": "bells", "section": "Mini Pines"}, {"sound": "wubs", "section": "Garage"}]`. Step 4
-fails a plan whose leads have no effects, and an instrumental with no leads at all.
+`[{"sound": "bells", "section": "Mini Pines"}, {"sound": "wubs", "section": "Garage"}]`, and set
+`"instrumental": true` in the plan when the song has an instrumental passage. Step 4 fails a plan
+whose leads have no effects, and an instrumental plan with no leads at all.
 
 **Song brief (optional).** Offer once per song: "Want to give me a song brief: the story, the
 feel, how it moves, colour ideas? You can paste one from another AI, or I'll write one." Testers
@@ -259,8 +260,11 @@ the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.p
    ask: does it feel like this song? Fix repetitive, off-phrase or late spots yourself. Review a
    repeated section separately from its first appearance. If you cannot open xLights or play the
    audio, say so to the person in those words and never claim the feel or the vibe was checked.
-5. Then show the person, in the xLights window they already have open: they open your new
-   versioned file there. **Never write to a file xLights has open**: xLights rewrites the whole
+5. **One working draft, few versions.** Build every pass into one working draft ("Song - AI
+   draft.xsq": the builder rebuilds it in place and keeps only the previous pass). Don't make a new
+   numbered file per attempt: owners' folders fill up. Only when you show the person a pass, or
+   they approve one, save it as the next numbered version (`xsq_tool.py keep DRAFT "Song - AI v3.xsq"`)
+   and show them that file, in the xLights window they already have open. **Never write to a file xLights has open**: xLights rewrites the whole
    sequence when it saves (and autosaves to a `.xbkp`), so an outside edit is lost or loses theirs.
    The builder refuses to overwrite while xLights runs, stops when the autosave is newer than their
    save (ask them to save first), and backs up any file it replaces. Rebase on their latest save;

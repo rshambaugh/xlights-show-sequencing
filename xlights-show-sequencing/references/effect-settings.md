@@ -115,13 +115,13 @@ Round blobs of palette colour drifting across the prop and wrapping off one edge
 - **Circles_Random_m**: Read but commented out in the render code: it does nothing.
 - **Circles_Size** (1 to 20): Circle radius in pixels for moving circles. In Radial modes it sets ring thickness: higher means more, thinner rings (ring height is prop height divided by size plus one).
 - **Circles_Speed** (1 to 30): How fast circles move or rings ripple; scaled by frame time so it looks the same at any frame rate. 3-8 for calm drifting, 15+ for energetic.
-- **Circles_XC** (-50 to 50): Horizontal centre of the radial rings, -50 to 50 as a share of half the width. Only used with Radial or Radial 3D.
-- **Circles_XC**: Text box twin of the horizontal centre; the render reads the slider key first and falls back to this one.
-- **Circles_YC** (-50 to 50): Vertical centre of the radial rings, -50 to 50 as a share of half the height. Only used with Radial or Radial 3D.
-- **Circles_YC**: Text box twin of the vertical centre; the render reads the slider key first and falls back to this one.
+- **SLIDER_Circles_XC** (-50 to 50): Horizontal centre of the radial rings, -50 to 50 as a share of half the width. Only used with Radial or Radial 3D.
+- **TEXTCTRL_Circles_XC**: Text box twin of the horizontal centre; the render reads the slider key first and falls back to this one.
+- **SLIDER_Circles_YC** (-50 to 50): Vertical centre of the radial rings, -50 to 50 as a share of half the height. Only used with Radial or Radial 3D.
+- **TEXTCTRL_Circles_YC**: Text box twin of the vertical centre; the render reads the slider key first and falls back to this one.
 
 Recipes:
-- chorus downbeat, a ripple out from the middle on matrix: Circles_Radial=1, Circles_Size=6, Circles_Speed=20, Circles_XC=0, Circles_YC=0. Rings in palette order burst from the centre; keep the effect to a bar or less so it reads as a hit.
+- chorus downbeat, a ripple out from the middle on matrix: Circles_Radial=1, Circles_Size=6, Circles_Speed=20, SLIDER_Circles_XC=0, SLIDER_Circles_YC=0. Rings in palette order burst from the centre; keep the effect to a bar or less so it reads as a hit.
 - quiet verse or intro on matrix: Circles_Count=5, Circles_Size=4, Circles_Speed=4, Circles_Bubbles=1, Circles_Linear_Fade=1. Few soft hollow rings drifting slowly; calm without going dark.
 - groovy chorus on matrix: Circles_Count=4, Circles_Size=8, Circles_Speed=10, Circles_Plasma=1, Circles_Bounce=1. Merging blobs that mix the palette; bounce keeps them on the prop.
 - playful bridge on mega tree: Circles_Count=6, Circles_Size=3, Circles_Speed=12, Circles_Bounce=1. Small bouncing discs read as balls rolling around the tree; each circle takes the next palette colour.
@@ -325,8 +325,8 @@ Mouth shapes (and eyes, and optionally an outline) on a singing-face prop or a m
 - **Faces_SuppressShimmer**: Phonemes whose name ends in '-shimmer' normally make the mouth flicker (lit 150 ms of every 200 ms); this turns that flicker off.
 - **Faces_SuppressWhenNotSinging**: The face goes dark whenever the timing track's phoneme row has nothing at that moment, so it only lights while singing. Only works in timing-track mode, with a three-row lyric track.
 - **Faces_TimingTrack**: Name of the lyric timing track to lip-sync from. It must be broken down into phrases, words and phonemes (three rows); xLights reads the mouth shapes from the third row.
-- **Faces_TransparentBlack**: Picture (matrix) faces only: near-black pixels of the face images are left see-through so the layer below shows through.
-- **Faces_TransparentBlack** (0 to 300): Threshold for Transparent Black: pixels whose red+green+blue add up to this number or less become see-through (0 = only pure black; 300 of a possible 765 also drops dark greys).
+- **CHECKBOX_Faces_TransparentBlack**: Picture (matrix) faces only: near-black pixels of the face images are left see-through so the layer below shows through.
+- **TEXTCTRL_Faces_TransparentBlack** (0 to 300): Threshold for Transparent Black: pixels whose red+green+blue add up to this number or less become see-through (0 = only pure black; 300 of a possible 765 also drops dark greys).
 - **Faces_UseState**: With Show outline on, the name of a model state whose (custom-coloured node-range) nodes are lit as the outline instead.
 
 Recipes:
@@ -436,19 +436,19 @@ Bursts of coloured sparks explode outward from points on the prop, fade as they 
 - **Fireworks_Sensitivity** (0 to 100): Trigger level (0-100) of loudness for Fire with music. Lower fires on quieter passages; higher only on the biggest hits.
 - **Fireworks_UseMusic**: Fires when the song's loudness passes the Trigger level; while it stays loud it fires again every 20 frames (1 s at 20 fps, 0.5 s at 40 fps).
 - **Fireworks_Velocity** (1 to 10): Burst speed, up to this many pixels per frame (1-10). 1-3 suits small props; higher on a small prop throws the sparks off the edge almost at once.
-- **Fireworks_XLocation** (-1 to 100): Where bursts happen across the prop, in percent of width; -1 = a random spot in the middle half. Fix it (e.g. 50) to aim every burst at one place.
-- **Fireworks_XLocation**: Text-box twin of the X Location slider. xLights reads the slider key first and uses this only if the slider key is missing; keep both the same.
-- **Fireworks_XVelocity** (-100 to 100): Sideways drift of the whole burst, like wind (-100 left to 100 right; 100 is 3 pixels a frame).
-- **Fireworks_XVelocity**: Text-box twin of the X Velocity slider; the slider key wins when both are present.
-- **Fireworks_YLocation** (-1 to 100): Burst height in percent of the prop's height; -1 = a random height in the middle half.
-- **Fireworks_YLocation**: Text-box twin of the Y Location slider; the slider key wins when both are present.
-- **Fireworks_YVelocity** (-100 to 100): Up or down drift of the whole burst (positive drifts up and fights gravity, negative pushes down).
-- **Fireworks_YVelocity**: Text-box twin of the Y Velocity slider; the slider key wins when both are present.
+- **SLIDER_Fireworks_XLocation** (-1 to 100): Where bursts happen across the prop, in percent of width; -1 = a random spot in the middle half. Fix it (e.g. 50) to aim every burst at one place.
+- **TEXTCTRL_Fireworks_XLocation**: Text-box twin of the X Location slider. xLights reads the slider key first and uses this only if the slider key is missing; keep both the same.
+- **SLIDER_Fireworks_XVelocity** (-100 to 100): Sideways drift of the whole burst, like wind (-100 left to 100 right; 100 is 3 pixels a frame).
+- **TEXTCTRL_Fireworks_XVelocity**: Text-box twin of the X Velocity slider; the slider key wins when both are present.
+- **SLIDER_Fireworks_YLocation** (-1 to 100): Burst height in percent of the prop's height; -1 = a random height in the middle half.
+- **TEXTCTRL_Fireworks_YLocation**: Text-box twin of the Y Location slider; the slider key wins when both are present.
+- **SLIDER_Fireworks_YVelocity** (-100 to 100): Up or down drift of the whole burst (positive drifts up and fights gravity, negative pushes down).
+- **TEXTCTRL_Fireworks_YVelocity**: Text-box twin of the Y Velocity slider; the slider key wins when both are present.
 
 Recipes:
-- finale or celebration (two bars) on matrix or mega tree: Fireworks_Explosions=8, Fireworks_Count=80, Fireworks_Velocity=4, Fireworks_Fade=60, Fireworks_Gravity=1, Fireworks_XLocation=-1, Fireworks_XLocation=-1, Fireworks_YLocation=-1, Fireworks_YLocation=-1. Lots of big drooping bursts at random spots reads as a real fireworks finale.
+- finale or celebration (two bars) on matrix or mega tree: Fireworks_Explosions=8, Fireworks_Count=80, Fireworks_Velocity=4, Fireworks_Fade=60, Fireworks_Gravity=1, SLIDER_Fireworks_XLocation=-1, TEXTCTRL_Fireworks_XLocation=-1, SLIDER_Fireworks_YLocation=-1, TEXTCTRL_Fireworks_YLocation=-1. Lots of big drooping bursts at random spots reads as a real fireworks finale.
 - drum hits through a chorus on matrix: Fireworks_UseMusic=1, Fireworks_Sensitivity=70, Fireworks_Count=50, Fireworks_Velocity=3, Fireworks_Fade=40, Fireworks_Gravity=1. A high trigger level fires only on the loud hits, so the bursts follow the drums.
-- big single hit exactly on the downbeat on whole-house 2D group: FIRETIMING=1, Fireworks_XLocation=50, Fireworks_XLocation=50, Fireworks_YLocation=60, Fireworks_YLocation=60, Fireworks_Count=100, Fireworks_Velocity=6, Fireworks_Fade=80. Random mode can't hit a beat exactly; set E_CHOICE_FIRETIMINGTRACK to the owner's hit or beat track so one huge centred burst lands on the mark.
+- big single hit exactly on the downbeat on whole-house 2D group: FIRETIMING=1, SLIDER_Fireworks_XLocation=50, TEXTCTRL_Fireworks_XLocation=50, SLIDER_Fireworks_YLocation=60, TEXTCTRL_Fireworks_YLocation=60, Fireworks_Count=100, Fireworks_Velocity=6, Fireworks_Fade=80. Random mode can't hit a beat exactly; set E_CHOICE_FIRETIMINGTRACK to the owner's hit or beat track so one huge centred burst lands on the mark.
 - build into a drop on matrix: Fireworks_Explosions=30, Fireworks_Count=25, Fireworks_Velocity=2, Fireworks_Fade=30, Fireworks_Gravity=0. Many small short-lived pops crackling faster reads as rising energy; switch to something big on the drop.
 
 Traps:
@@ -944,14 +944,14 @@ Shows an image, animated GIF or numbered frame sequence on the prop, optionally 
 - **Pictures_Shimmer**: Every frame, roughly half the lit pixels are randomly blacked out, so the picture glitters.
 - **Pictures_Speed** (0.0 to 20.0): For scrolling moves, how many passes across the prop during the effect (1 = one crossing); for tile moves, pixels per frame; for up once and down once, above 1 finishes early and holds. 0 stops motion.
 - **Pictures_StartScale** (0 to 1000): Size at the start as a percent of the image's own pixels (0-1000). Only used with No Scaling; set a different End Scale to grow or shrink it.
-- **Pictures_TransparentBlack**: Black pixels in the image are not drawn, so effects on lower layers show through around the subject.
-- **Pictures_TransparentBlack** (0 to 300): Meant to be the darkness threshold (0-300, the sum of red, green and blue) below which pixels count as black. The renderer reads a different setting name, so in this source it has no effect and only pure black is transparent.
+- **CHECKBOX_Pictures_TransparentBlack**: Black pixels in the image are not drawn, so effects on lower layers show through around the subject.
+- **TEXTCTRL_Pictures_TransparentBlack** (0 to 300): Meant to be the darkness threshold (0-300, the sum of red, green and blue) below which pixels count as black. The renderer reads a different setting name, so in this source it has no effect and only pure black is transparent.
 - **Pictures_WrapX**: Image pixels that move off the left or right edge reappear on the other side, making a seamless scrolling loop.
 - **Scaling** (No Scaling | Scale To Fit | Scale Keep Aspect Ratio | Scale Keep Aspect Ratio Crop): No Scaling uses the image's own pixel size; Scale To Fit stretches it to the prop (may distort); Scale Keep Aspect Ratio fits it inside without distorting; the Crop version fills the prop and cuts off the overflow.
 - **SuppressGIFBackground**: On (default): the GIF's background colour is not drawn, so only its foreground shows (unverified exact handling inside the GIF reader).
 
 Recipes:
-- intro title or song name on matrix: Pictures_Direction=none, Scaling=Scale Keep Aspect Ratio, Pictures_TransparentBlack=1. Owner supplies the image; it sits centred and undistorted with a background effect showing through the black.
+- intro title or song name on matrix: Pictures_Direction=none, Scaling=Scale Keep Aspect Ratio, CHECKBOX_Pictures_TransparentBlack=1. Owner supplies the image; it sits centred and undistorted with a background effect showing through the black.
 - chorus with a recurring motif on matrix: Pictures_Direction=left, Pictures_Speed=1, Scaling=Scale Keep Aspect Ratio. Owner supplies the image; one clean pass across per effect, so set the effect length to the phrase.
 - fun novelty section on matrix: Pictures_Direction=none, LoopGIF=1, Pictures_FrameRateAdj=1, Scaling=Scale To Fit. Owner supplies an animated GIF; it loops at its own pace for the whole passage.
 - big downbeat reveal on matrix: Pictures_Direction=none, Scaling=No Scaling, Pictures_StartScale=20, Pictures_EndScale=100. Owner supplies an image sized to the matrix; it grows from small to full size over a short effect.
@@ -1117,15 +1117,15 @@ Outlines of shapes (circles, stars, hearts, trees, snowflakes, candy canes, pres
 - **Shape_StartSize** (0 to 100): Size in pixels (radius) when a shape appears (0-100).
 - **Shape_Thickness** (1 to 100): Outline thickness in pixels (1-100); large values look filled. Snowflake and emoji ignore it.
 - **Shape_UseMusic**: Spawn a shape whenever the song's loudness passes the Trigger level; while it stays loud it spawns again every 20 frames.
-- **Shapes_Direction** (0 to 359): Travel direction in degrees: 0 right, 90 up, 180 left, 270 down.
-- **Shapes_Direction**: Text-box twin of the Direction slider; the slider key wins when both are present.
+- **SLIDER_Shapes_Direction** (0 to 359): Travel direction in degrees: 0 right, 90 up, 180 left, 270 down.
+- **TEXTCTRL_Shapes_Direction**: Text-box twin of the Direction slider; the slider key wins when both are present.
 - **Shapes_RandomMovement**: Each shape gets a random direction and speed (up to 20), overriding Direction and Velocity.
-- **Shapes_Velocity** (0 to 20): Pixels per frame each shape travels (0-20); 0 = shapes stay where they appear.
-- **Shapes_Velocity**: Text-box twin of the Velocity slider; the slider key wins when both are present.
+- **SLIDER_Shapes_Velocity** (0 to 20): Pixels per frame each shape travels (0-20); 0 = shapes stay where they appear.
+- **TEXTCTRL_Shapes_Velocity**: Text-box twin of the Velocity slider; the slider key wins when both are present.
 
 Recipes:
 - downbeat hits through a chorus on matrix: Shape_ObjectToDraw=Star, Shape_Points=5, Shape_FireTiming=1, Shape_RandomLocation=0, Shape_CentreX=50, Shape_CentreY=50, Shape_StartSize=2, Shape_Growth=40, Shape_Lifetime=10, Shape_Thickness=2, Shape_FadeAway=1. A star bursts out from the centre on every mark; set E_CHOICE_Shape_FireTimingTrack to the owner's single-row beat or hit track.
-- quiet verse on whole-house 2D group: Shape_ObjectToDraw=Snowflake, Shape_Count=8, Shape_StartSize=3, Shape_Growth=5, Shape_Lifetime=30, Shape_RandomLocation=1, Shape_RandomInitial=1, Shape_FadeAway=1, Shapes_Direction=270, Shapes_Direction=270, Shapes_Velocity=1, Shapes_Velocity=1. Snowflakes appear all over the house and drift down slowly; straight down keeps velocity 1 moving (see traps).
+- quiet verse on whole-house 2D group: Shape_ObjectToDraw=Snowflake, Shape_Count=8, Shape_StartSize=3, Shape_Growth=5, Shape_Lifetime=30, Shape_RandomLocation=1, Shape_RandomInitial=1, Shape_FadeAway=1, SLIDER_Shapes_Direction=270, TEXTCTRL_Shapes_Direction=270, SLIDER_Shapes_Velocity=1, TEXTCTRL_Shapes_Velocity=1. Snowflakes appear all over the house and drift down slowly; straight down keeps velocity 1 moving (see traps).
 - chorus following the music on mega tree: Shape_ObjectToDraw=Heart, Shape_UseMusic=1, Shape_Sensitivity=60, Shape_StartSize=5, Shape_Growth=30, Shape_Lifetime=15, Shape_Thickness=3, Shape_RandomLocation=1. Growing hearts pop on the loud moments, so the tree reacts to the song.
 
 Traps:
@@ -1409,8 +1409,8 @@ Words or numbers drawn in a font on the prop, static or scrolling, bouncing, fli
 - **Text_Dir** (none | left | right | up | down | vector | up-left | down-left | up-right | down-right | wavey | word-flip | left-right | up-down): Movement: left/right/up/down scroll and loop; the four diagonals scroll diagonally; wavey zigzags; vector glides from Start X/Y to End X/Y over the effect; word-flip shows one word at a time; left-right and up-down bounce back and forth; none sits still at Start X/Y.
 - **Text_Effect** (normal | vert text up | vert text down | rotate up 45 | rotate up 90 | rotate down 45 | rotate down 90): Letter layout: normal, stacked vertically (vert text up reads bottom to top, vert text down top to bottom), or rotated 45 or 90 degrees.
 - **Text_File**: A text file whose lines are shown, used only when Text is empty. Must be the owner's file; never invent a path.
-- **Text_Font** (Use OS Fonts): XL Font: 'Use OS Fonts' draws with the font picker's font. Any other value switches to xLights' own pixel fonts drawn by a different routine; only 'Use OS Fonts' is listed in the catalog.
-- **Text_Font**: The system font (name, size, style) used with 'Use OS Fonts', stored as xLights' font description text. Copy it from an existing effect (unverified format).
+- **CHOICE_Text_Font** (Use OS Fonts): XL Font: 'Use OS Fonts' draws with the font picker's font. Any other value switches to xLights' own pixel fonts drawn by a different routine; only 'Use OS Fonts' is listed in the catalog.
+- **FONTPICKER_Text_Font**: The system font (name, size, style) used with 'Use OS Fonts', stored as xLights' font description text. Copy it from an existing effect (unverified format).
 - **Text_LyricTrack**: Show lyrics from a lyric timing track instead of fixed text. The value is the track name followed by ' - Phrases' or ' - Words'; used only when Text and Text File are empty.
 - **Text_PixelOffsets**: Treat the X/Y position values as pixels instead of percent of the prop.
 - **Text_Speed** (0 to 100): Scroll speed (0-100): about 2.5 pixels a second per unit (10 = about 25 pixels a second), the same at any frame rate. For word-flip it means how many times all the words go by during the effect.
@@ -1420,7 +1420,7 @@ Words or numbers drawn in a font on the prop, static or scrolling, bouncing, fli
 - **Text_YStart** (-200 to 200): Vertical position offset: where static text sits and where vector starts.
 
 Recipes:
-- greeting between songs or over an intro on matrix: Text=Merry Christmas, Text_Dir=left, Text_Speed=10, Text_Effect=normal, TextNoRepeat=0, Text_Font=Use OS Fonts. A classic scrolling message; check the font height fits the matrix.
+- greeting between songs or over an intro on matrix: Text=Merry Christmas, Text_Dir=left, Text_Speed=10, Text_Effect=normal, TextNoRepeat=0, CHOICE_Text_Font=Use OS Fonts. A classic scrolling message; check the font height fits the matrix.
 - sung lyrics on matrix: Text_Dir=none, Text_Speed=10, Text_Effect=normal. Leave E_TEXTCTRL_Text empty and set E_CHOICE_Text_LyricTrack to '<owner's lyric track> - Words' so each word appears as it's sung.
 - chorus title words on matrix: Text=JOY TO THE WORLD, Text_Dir=word-flip, Text_Speed=2, Text_Color_PerWord=1. One word at a time, twice through over the effect, each word a new colour.
 - pre-show countdown on matrix: Text=10, Text_Count=seconds, Text_Dir=none. Counts 10 down to 0 once a second; make the effect at least 11 seconds long.
@@ -1485,8 +1485,8 @@ Lights driven directly by the song or by a timing track: spectrum bars, a scroll
 - **SVGFile**: Picture file used when Shape is SVG.
 - **VUMeter_Bars** (1 to 100): Means different things by type: number of frequency bars for Spectrogram, number of segments for Level Bar and Timing Event Bar, number of frames to fade or fall for Level Pulse, Level Jump, Timing Event Pulse and Jump, and history length for Volume Bars and Waveform.
 - **VUMeter_EndNote** (0 to 127): Highest note included (84 is a high C around 1 kHz). Set a narrow range around the kick drum or a melody to react to just that.
-- **VUMeter_Gain** (-100 to 100): Boosts or cuts the audio level before it is used: -100 silences, 0 leaves it, +100 doubles it (capped at full). Raise it for quiet songs that never trigger.
-- **VUMeter_Gain**: Text box twin of Gain; the render reads the slider key first.
+- **SLIDER_VUMeter_Gain** (-100 to 100): Boosts or cuts the audio level before it is used: -100 silences, 0 leaves it, +100 doubles it (capped at full). Raise it for quiet songs that never trigger.
+- **TEXTCTRL_VUMeter_Gain**: Text box twin of Gain; the render reads the slider key first.
 - **VUMeter_LogarithmicX**: Spaces Spectrogram bands on a logarithmic scale, giving the bass and mids more of the width.
 - **VUMeter_Sensitivity** (0 to 100): Also type-dependent: the loudness trigger level in percent for Level and Note types (lower triggers more often), frames to hold peaks for Spectrogram Peak, trail length for Spectrogram Line, brightness between marks for Timing Event Color, and a size scale for Level Shape (unverified how it scales).
 - **VUMeter_Shape** (Circle | Filled Circle | Square | Filled Square | Diamond | Filled Diamond | Star | Filled Star | Tree | Filled Tree | Crucifix | Filled Crucifix | Present | Filled Present | Candy Cane | Snowflake | Heart | Filled Heart | SVG): Shape used by Level Shape: circles, squares, diamonds, stars, trees, crosses, presents, candy cane, snowflake, hearts (filled or outline), or SVG to use a picture file.
@@ -1499,7 +1499,7 @@ Lights driven directly by the song or by a timing track: spectrum bars, a scroll
 
 Recipes:
 - chorus where colours should change on every beat on mega tree, arches or the whole house: VUMeter_Type=Timing Event Color, VUMeter_TimingTrack=<name of the beat timing track>, VUMeter_Sensitivity=100. The whole prop jumps to the next palette colour at every beat mark, which keeps colour changing constantly without placing hundreds of effects.
-- drum hits in a driving verse on mega tree: VUMeter_Type=Level Pulse, VUMeter_Bars=8, VUMeter_Sensitivity=60, VUMeter_Gain=0. Flashes colour 1 on each loud hit and fades over 8 frames; lower Sensitivity if it misses hits.
+- drum hits in a driving verse on mega tree: VUMeter_Type=Level Pulse, VUMeter_Bars=8, VUMeter_Sensitivity=60, SLIDER_VUMeter_Gain=0. Flashes colour 1 on each loud hit and fades over 8 frames; lower Sensitivity if it misses hits.
 - beat-by-beat build on roofline: VUMeter_Type=Timing Event Bar, VUMeter_TimingTrack=<name of the beat timing track>, VUMeter_Bars=8. Each beat lights the next eighth of the roofline in the next palette colour, so the eye walks along the house in time.
 - instrumental break on matrix: VUMeter_Type=Spectrogram Peak, VUMeter_Bars=24, VUMeter_StartNote=36, VUMeter_EndNote=96, VUMeter_Sensitivity=10, VUMeter_SlowDownFalls=1, VUMeter_LogarithmicX=1, VUMeter_XOffset=0. A classic equaliser with peak dots that hold for 10 frames; reads well on a matrix, not on lines.
 
@@ -1528,13 +1528,13 @@ A video clip plays on the prop, scaled to fit it, so the prop shows moving pictu
 - **Video_Filename**: Path of the owner's video file (usually in the show folder). Required; never invent a filename.
 - **Video_Speed** (-10.0 to 10.0): Playback speed for Manual modes only (1 = normal, 0.5 = half speed, negative plays backwards). Ignored by the other duration treatments.
 - **Video_Starttime** (0.0 to 0.2): Seconds into the clip to start from, to skip a slow opening.
-- **Video_TransparentBlack**: Make near-black pixels of the video see-through so the layer below shows; good for clips shot on black.
-- **Video_TransparentBlack** (0 to 300): Threshold for Transparent Black: pixels whose red+green+blue add up to this or less become see-through (out of 765).
+- **CHECKBOX_Video_TransparentBlack**: Make near-black pixels of the video see-through so the layer below shows; good for clips shot on black.
+- **TEXTCTRL_Video_TransparentBlack** (0 to 300): Threshold for Transparent Black: pixels whose red+green+blue add up to this or less become see-through (out of 765).
 
 Recipes:
 - intro or interlude clip on matrix: Video_DurationTreatment=Slow/Accelerate, Video_AspectRatio=1, Video_Starttime=0. The clip fits the effect exactly; needs E_FILEPICKERCTRL_Video_Filename set to the owner's video file.
 - whole song with its music video on matrix: SynchroniseWithAudio=1, Video_AspectRatio=1. Plays the sequence's own media in sync with the song; only works when the sequence's media file is a video.
-- looping background texture under other effects on whole-house 2D group: Video_DurationTreatment=Loop, Video_TransparentBlack=1, Video_TransparentBlack=60. A clip shot on black loops while its dark parts let the layers below show; needs the owner's video file.
+- looping background texture under other effects on whole-house 2D group: Video_DurationTreatment=Loop, CHECKBOX_Video_TransparentBlack=1, TEXTCTRL_Video_TransparentBlack=60. A clip shot on black loops while its dark parts let the layers below show; needs the owner's video file.
 
 Traps:
 - A missing or unreadable file paints the prop solid red; Normal paints it solid blue once the clip runs out. Both are xLights' warning colours, not part of the video.
@@ -1548,24 +1548,24 @@ Traps:
 
 Distorts whatever the layers below are showing: water-drop rings, ripples, swirls, dissolves, circle reveals, wavy wobble, mirroring, copying or flipping. It adds no colour of its own.
 
-- **Warp_Cycle_Count**: How many back-and-forth cycles for the constant treatment, or how many drops for single water drop. This text value is the one xLights reads.
-- **Warp_Cycle_Count** (1 to 10): Slider partner of the Cycle Count text box; the render reads the text box.
-- **Warp_Frequency**: How many rings or bands for ripple and banded swirl; higher is more, finer rings. This text value is the one xLights reads.
-- **Warp_Frequency** (0 to 40): Slider partner of the Frequency text box; the render reads the text box.
-- **Warp_Speed**: Speed of the waves or swirl for water drops, ripple, circular swirl and wavy; higher is faster or tighter. This text value is the one xLights reads.
-- **Warp_Speed** (0 to 40): Slider partner of the Speed text box; the render reads the text box, so set both to the same value.
+- **TEXTCTRL_Warp_Cycle_Count**: How many back-and-forth cycles for the constant treatment, or how many drops for single water drop. This text value is the one xLights reads.
+- **SLIDER_Warp_Cycle_Count** (1 to 10): Slider partner of the Cycle Count text box; the render reads the text box.
+- **TEXTCTRL_Warp_Frequency**: How many rings or bands for ripple and banded swirl; higher is more, finer rings. This text value is the one xLights reads.
+- **SLIDER_Warp_Frequency** (0 to 40): Slider partner of the Frequency text box; the render reads the text box.
+- **TEXTCTRL_Warp_Speed**: Speed of the waves or swirl for water drops, ripple, circular swirl and wavy; higher is faster or tighter. This text value is the one xLights reads.
+- **SLIDER_Warp_Speed** (0 to 40): Slider partner of the Speed text box; the render reads the text box, so set both to the same value.
 - **Warp_Treatment_APPLYLAST** (constant | in | out): For ripple, dissolve, banded swirl, circle reveal, circular swirl and drop: in reveals the picture over the effect, out takes it away, constant goes back and forth Cycle Count times. Use in/out as transitions.
 - **Warp_Type** (water drops | dissolve | circle reveal | banded swirl | ripple | single water drop | circular swirl | drop | wavy | sample on | mirror | copy | flip): The distortion. water drops and single water drop ripple outward like a drop in a pond; ripple, banded swirl and circular swirl twist the picture; dissolve and circle reveal fade it in or out; drop pulls it toward a point; wavy wobbles it; sample on fills the prop with the one colour found at X/Y; mirror, copy and flip reflect or repeat it.
-- **Warp_X** (0 to 100): Horizontal centre of the distortion (or the mirror/flip line, or the sample point), percent of width.
-- **Warp_X**: Text partner of the X slider; read only if the slider key is missing.
-- **Warp_Y** (0 to 100): Vertical centre of the distortion, percent of height.
-- **Warp_Y**: Text partner of the Y slider; read only if the slider key is missing.
+- **SLIDER_Warp_X** (0 to 100): Horizontal centre of the distortion (or the mirror/flip line, or the sample point), percent of width.
+- **TEXTCTRL_Warp_X**: Text partner of the X slider; read only if the slider key is missing.
+- **SLIDER_Warp_Y** (0 to 100): Vertical centre of the distortion, percent of height.
+- **TEXTCTRL_Warp_Y**: Text partner of the Y slider; read only if the slider key is missing.
 
 Recipes:
-- drop or downbeat over a busy layer on matrix: Warp_Type=single water drop, Warp_Cycle_Count=1, Warp_Cycle_Count=1, Warp_X=50, Warp_Y=50. One splash ripples through whatever is underneath right on the hit; needs Canvas on and an effect on the layer below.
-- section transition in on matrix: Warp_Type=circle reveal, Warp_Treatment_APPLYLAST=in, Warp_X=50, Warp_Y=50. The new section's picture opens from the centre as a growing circle.
-- dreamy bridge on matrix: Warp_Type=wavy, Warp_Speed=10, Warp_Speed=10. A slow wobble over a picture or colour wash feels like heat haze.
-- symmetry for a chorus on matrix: Warp_Type=mirror, Warp_X=50, Warp_Y=100. Mirrors the left half onto the right, making any effect below symmetrical.
+- drop or downbeat over a busy layer on matrix: Warp_Type=single water drop, TEXTCTRL_Warp_Cycle_Count=1, SLIDER_Warp_Cycle_Count=1, SLIDER_Warp_X=50, SLIDER_Warp_Y=50. One splash ripples through whatever is underneath right on the hit; needs Canvas on and an effect on the layer below.
+- section transition in on matrix: Warp_Type=circle reveal, Warp_Treatment_APPLYLAST=in, SLIDER_Warp_X=50, SLIDER_Warp_Y=50. The new section's picture opens from the centre as a growing circle.
+- dreamy bridge on matrix: Warp_Type=wavy, TEXTCTRL_Warp_Speed=10, SLIDER_Warp_Speed=10. A slow wobble over a picture or colour wash feels like heat haze.
+- symmetry for a chorus on matrix: Warp_Type=mirror, SLIDER_Warp_X=50, SLIDER_Warp_Y=100. Mirrors the left half onto the right, making any effect below symmetrical.
 
 Traps:
 - It only works with Canvas mode turned on in that layer's blending settings (layer setting T_CHECKBOX_Canvas=1); xLights warns that without it Warp does nothing.

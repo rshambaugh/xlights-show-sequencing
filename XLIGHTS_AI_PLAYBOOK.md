@@ -124,8 +124,9 @@ down which sound owns which of my street groups (by my group names) before you b
 
 ## 4b. Writing effects
 
-- If you can write files, write effects straight into a **copy** of my sequence (a new versioned
-  name), adding new layers on top of my latest save and leaving every one of my effects untouched.
+- If you can write files, write effects straight into a **copy** of my sequence: one working
+  draft you update in place, saved as a new numbered version only when you show me one (don't
+  fill my folder with a file per attempt), adding new layers on top of my latest save and leaving every one of my effects untouched.
   Check afterwards that all my effects are still there, unchanged. If you cannot write files, give
   me exact steps: row, start and end times, effect, settings, colours.
 - Targets are my own model and group names. Repeat signature hits on every kick from a timing track;

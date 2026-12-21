@@ -9,7 +9,7 @@ song.
 It works with **Claude** (the Claude app or Claude Code) and **Cursor**, and there is a single-file
 version for other AI tools.
 
-> **Status: in testing (version 0.6.0, December 2026).** It works, and it is still rough. It uses a
+> **Status: in testing (version 0.6.1, December 2026).** It works, and it is still rough. It uses a
 > lot of AI usage: on Claude's $20-a-month plan you will likely hit your usage limit partway through a
 > song. Making it lighter is the next goal. Your feedback decides what gets fixed next.
 
@@ -125,8 +125,9 @@ If it says no, check that the folder ended up at `.claude/skills/xlights-show-se
 ## 4. Use it
 
 1. **Close the sequence in xLights first, or at least save it.** xLights rewrites the whole file
-   when it saves, so the helper never edits a file xLights has open. It always writes a new copy
-   with a new version name, and it stops if it sees unsaved changes.
+   when it saves, so the helper never edits a file xLights has open. It works in one draft copy
+   ("Song - AI draft"), never in your file, saves a numbered version only when it shows you one,
+   and stops if it sees unsaved changes.
 2. In your AI chat, say something like: **"Let's sequence Carol of the Bells for my show. My show
    folder is ..."** and put the music file in the show folder.
 3. The first time, it reads your layout, then asks **at most five quick questions**, one at a time:

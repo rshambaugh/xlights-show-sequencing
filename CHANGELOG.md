@@ -1,5 +1,30 @@
 # Changes
 
+## 0.6.1 (2026-12-21): fewer files, and show check fixes from a second review
+
+**Changed**
+- Show folders no longer fill up with a file per attempt. The AI builds every pass into one working
+  draft ("Song - AI draft.xsq"), kept with just the previous pass, and saves a numbered version
+  (`xsq_tool.py keep`) only when it shows you one or you approve one. Numbered versions are never
+  overwritten. Extra versions already in your folders are left alone.
+
+**Fixed**
+- Colours switching quickly (red, blue, red, blue) no longer count as one long hold. Only a short
+  blip inside one colour is ignored.
+- Bars counts as the look it makes: a chase when it scrolls, a burst when it expands from a centre,
+  a texture when set to Custom (static stripes).
+- Better guess at the owner's street groups: a group covering most of the display (All Lights, Whole
+  House) is never counted as one section, and other groups are kept unless separate parts really
+  cover them.
+- Street groups now fail only when they never carry an effect; a low share is a note to ask the
+  owner. The limit had been fitted too closely to one show.
+- An instrumental plan (`"instrumental": true`) with no leads now fails, as the skill said it would.
+- A Faces mouth shape copied from another effect is dropped when the plan points the face at a
+  timing track, so the face sings.
+- Faces' Transparent Black checkbox and level can both be set: `CHECKBOX_Faces_TransparentBlack`
+  and `TEXTCTRL_Faces_TransparentBlack`.
+- The show check's limits are now described as prompts from one house, not hard truth.
+
 ## 0.6.0 (2026-12-21): what every effect setting does
 
 **New**

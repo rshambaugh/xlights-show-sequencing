@@ -25,8 +25,10 @@ Exit code 1 means NOT READY TO SHOW.
 """
 import argparse
 import json
+import re
 import sys
 from collections import Counter, defaultdict
+from itertools import combinations
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -44,9 +46,9 @@ FAMILIES = {
     'sweep or wipe': ['Morph', 'Fill', 'Curtain', 'Wave'],
     'sparkle': ['Twinkle', 'Shimmer', 'Strobe', 'Candle', 'Snow Flakes', 'Snow Storm', 'Snowflakes', 'Snowstorm'],
     'spin': ['Spirals', 'Pinwheel', 'Fan', 'Galaxy', 'Spirograph', 'Garlands', 'Tree'],
-    'burst': ['Ripple', 'Shockwave', 'Fireworks', 'Shape', 'Lightning', 'Circles'],
+    'burst': ['Ripple', 'Shockwave', 'Fireworks', 'Shape', 'Lightning', 'Circles', 'Bars expanding'],
     'texture': ['Plasma', 'Fire', 'Butterfly', 'Kaleidoscope', 'Liquid', 'Life', 'Lines', 'Tendril', 'Warp',
-                'Sketch'],
+                'Sketch', 'Bars static'],
     'music-driven': ['VU Meter', 'Music', 'Piano', 'Guitar'],
     'picture or text': ['Pictures', 'Video', 'Glediator', 'Shader', 'Text'],
 }
@@ -66,7 +68,8 @@ SECTIONS_SAME_MAX = 0.75   # at most this share of moments may show every street
 HOLD_SHARE = 0.60          # a section "holds" a colour while that colour is at least this share of its lit pixels
 HOLD_BARS = 2              # a colour held longer than this many bars on a section counts as a long hold
 HOLD_LONG_MAX = 0.50       # at most this share of the sections' lit time may sit in long holds
-STREET_LEAD_MIN = 0.03     # street-group rows must carry effects for at least this share of the song
+STREET_LEAD_MIN = 0.01     # street groups that (almost) never carry an effect fail: they never lead
+STREET_LEAD_LOW = 0.10     # below this, a note asks the owner (street groups are guessed from the layout)
 SAMPLE_S = 0.25
 
 
@@ -80,6 +83,8 @@ def family(name):
 def read_rows(xsq):
     """{row name: [(effect, start s, end s)]} for every model or group row (timing tracks skipped)."""
     root = ET.parse(xsq).getroot()
+    db = root.find('EffectDB')
+    db = [x.text or '' for x in db] if db is not None else []
     rows = defaultdict(list)
     for el in root.find('ElementEffects'):
         if el.get('type') != 'model':
@@ -87,8 +92,24 @@ def read_rows(xsq):
         for L in el.findall('EffectLayer') + el.findall('SubModelEffectLayer'):
             row = el.get('name') if L.tag == 'EffectLayer' else f"{el.get('name')}/{L.get('name')}"
             for e in L.findall('Effect'):
-                rows[row].append((e.get('name'), int(e.get('startTime')) / 1000, int(e.get('endTime')) / 1000))
+                rows[row].append((look_name(e, db), int(e.get('startTime')) / 1000, int(e.get('endTime')) / 1000))
     return rows
+
+
+def look_name(e, db):
+    """The effect's name, except where its settings change the look: Bars moving outward from a centre is a
+    burst, and Bars set to Custom Horz/Vert (which ignore Cycles) are static stripes, not a chase."""
+    name = e.get('name')
+    if name == 'Bars':
+        ref = e.get('ref')
+        s = db[int(ref)] if ref and ref.isdigit() and int(ref) < len(db) else ''
+        m = re.search(r'E_CHOICE_Bars_Direction=([^,]*)', s)
+        d = (m.group(1) if m else 'up').lower()
+        if d.startswith('custom'):
+            return 'Bars static'
+        if 'expand' in d or 'compress' in d:
+            return 'Bars expanding'
+    return name
 
 
 def effect_mix(rows):
@@ -160,8 +181,15 @@ def street_groups(L, props, sections_file):
         if 'face' in kinds:
             continue
         if g in mixed:
-            parts = [mem[h] for h in mixed if h != g and mem[h] < m]
-            whole = any(not (x & y) for i, x in enumerate(parts) for y in parts[i + 1:])
+            if len(m) >= 0.8 * len(role):       # most of the display (All Lights): not a part of it
+                continue
+            parts = [mem[h] for h in mem if h != g and len(mem[h]) >= 2 and mem[h] < m]
+            # a whole display is made of separate parts that together cover most of it
+            # (Left House + Right House, or Left + Middle + Right): any 2 or 3 of them that don't overlap
+            parts = sorted(parts, key=len, reverse=True)[:40]
+            whole = any(len(set().union(*c)) >= 0.8 * len(m)
+                        for r in (2, 3) for c in combinations(parts, r)
+                        if all(not (a & b) for a, b in combinations(c, 2)))
             if not whole:                       # Whole House holds Left House and Right House: not a part
                 out.append(g)
         elif m < by_role[next(iter(kinds))]:
@@ -244,7 +272,8 @@ def bar_seconds(xsq, given=None):
 
 def colour_holds(states, bar_s):
     """How long each section keeps one colour. A colour that comes back after less than half a second of
-    something else is still the same hold (a sparkle accent is not a colour change)."""
+    something else is still the same hold (a sparkle accent is not a colour change). Only a blip with the
+    SAME colour on both sides is folded in: red and blue alternating fast are many changes, not one hold."""
     out = {}
     for k, seq in states.items():
         runs = []                               # [state, samples]
@@ -254,9 +283,11 @@ def colour_holds(states, bar_s):
             else:
                 runs.append([s, 1])
         merged = []
-        for s, n in runs:
-            if merged and n * SAMPLE_S < 0.5 and s is not None:
-                merged[-1][1] += n              # a blip: fold into the hold around it
+        for i, (s, n) in enumerate(runs):
+            nxt, nxt_n = runs[i + 1] if i + 1 < len(runs) else (None, 0)
+            if (merged and n * SAMPLE_S < 0.5 and s is not None and merged[-1][0] is not None
+                    and merged[-1][0] == nxt and merged[-1][1] * SAMPLE_S >= 0.5 and nxt_n * SAMPLE_S >= 0.5):
+                merged[-1][1] += n              # a blip inside one hold: fold it in
             elif merged and merged[-1][0] == s:
                 merged[-1][1] += n
             else:
@@ -321,18 +352,26 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
     if colour['moments_all_sections_lit'] and colour['sections_same_colour_share'] > SECTIONS_SAME_MAX:
         fails.append(f"Every street section shows the same colour at the same moment in "
                      f"{colour['sections_same_colour_share']:.0%} of moments ({', '.join(sections)}).")
+    unused = [g for g, s in street_used.items() if s == 0]
     if streets and street_share < STREET_LEAD_MIN:
-        unused = [g for g, s in street_used.items() if s == 0]
-        fails.append(f"The owner's street groups have effects for {street_share:.0%} of the song; they never lead. "
-                     f"Unused: {', '.join(unused[:12])}{' ...' if len(unused) > 12 else ''}.")
+        fails.append(f"The owner's street groups never carry an effect ({street_share:.0%} of the song); they never "
+                     f"lead. Unused: {', '.join(unused[:12])}{' ...' if len(unused) > 12 else ''}. If these are not "
+                     f"the owner's real sections, ask and pass --sections.")
+    elif streets and street_share < STREET_LEAD_LOW:
+        notes.append(f"Street groups carry effects for only {street_share:.0%} of the song. Check with the owner that "
+                     f"their sections get to lead.")
     if not streets:
         notes.append('No street groups found in the layout. Ask the owner which groups make up each part of the '
                      'display and pass --sections.')
     if plan:
-        leads = json.loads(Path(plan).read_text()).get('leads')
-        if not leads:
-            notes.append('The plan names no "leads" (which sound owns which part of the display). On an '
-                         'instrumental, Step 2 must name them.')
+        P = json.loads(Path(plan).read_text())
+        leads = P.get('leads')
+        if not leads and P.get('instrumental'):
+            fails.append('The plan marks the song (or a passage) as instrumental but names no "leads": say which '
+                         'sound owns which part of the display (Step 2).')
+        elif not leads:
+            notes.append('The plan names no "leads" (which sound owns which part of the display). If the song has '
+                         'an instrumental passage, set "instrumental": true and name them.')
         else:
             for ld in leads:
                 g = ld.get('section') or ld.get('group')

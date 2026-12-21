@@ -4,7 +4,8 @@ instead of being clicked in by hand or hand-written as XML.
 
     python3 xsq_tool.py dump  SEQ.xsq [--start 30 --end 60] [--element "Windows"] [--grid analysis/beats.txt] [--csv out.csv]
     python3 xsq_tool.py check PLAN.json            # validate a plan against the layout, list the xLights traps it hits
-    python3 xsq_tool.py build PLAN.json            # write the new .xsq (never overwrites an existing file)
+    python3 xsq_tool.py build PLAN.json            # write the .xsq: a working draft ("... draft.xsq") is rebuilt in place
+    python3 xsq_tool.py keep DRAFT.xsq "Song - AI v3.xsq"   # save the draft as a numbered version the owner sees
 
 dump   lists every effect (element, layer, start, end, effect, colours, settings) and a per-prop
        summary. Use it to study the owner's own hand-built sequences (SKILL.md Step 0b) and to copy
@@ -183,9 +184,19 @@ def short_name(key):
     return key.split('_', 2)[2] if key.count('_') >= 2 else key
 
 
+def plan_name(key, keys):
+    """The name a plan uses for a setting: the short name, or, where two of the effect's settings share it
+    (Faces' TransparentBlack checkbox and level), the name with its control kind: CHECKBOX_Faces_TransparentBlack."""
+    s = short_name(key)
+    return key[2:] if sum(short_name(k) == s for k in keys) > 1 else s
+
+
 def catalog_key(entry, name):
     """A plan's short name for a setting -> its saved key, by name or by its label in xLights."""
     want = re.sub(r'[\s_]+', '_', str(name).strip().lower())
+    exact = [k for k in entry['settings'] if k[2:].lower() == want]     # CHECKBOX_Faces_TransparentBlack
+    if exact:
+        return exact[0]
     hits = [k for k in entry['settings'] if short_name(k).lower() == want
             or short_name(k).lower().endswith('_' + want)
             or re.sub(r'[\s_]+', '_', entry['settings'][k].get('label', '').strip(' :').lower()) == want]
@@ -245,7 +256,7 @@ def show_effects(name=None):
         if s.get('value_curve'):
             bits.append('can follow a value curve')
         label = f' "{s["label"].strip()}"' if s.get('label') else ''
-        print(f'  {short_name(k)}{label}  [{k}]  ' + '; '.join(bits))
+        print(f'  {plan_name(k, e["settings"])}{label}  [{k}]  ' + '; '.join(bits))
     if e.get('note'):
         print('  note:', e['note'])
     m = effect_notes().get(n)
@@ -253,10 +264,11 @@ def show_effects(name=None):
         print(f'\nWhat it looks like: {m["looks"]}')
         print('What each setting does:')
         for k, note in sorted(m['settings'].items(), key=lambda kv: short_name(kv[0])):
-            print(f'  {short_name(k)}: {note}')
+            print(f'  {plan_name(k, m["settings"])}: {note}')
         for r in m['recipes']:
             print(f'  recipe, {r.get("moment")} on {r.get("prop")}: '
-                  + ', '.join(f'{short_name(k)}={v}' for k, v in r['settings'].items()) + f'. {r.get("why", "")}')
+                  + ', '.join(f'{plan_name(k, m["settings"])}={v}' for k, v in r['settings'].items())
+                  + f'. {r.get("why", "")}')
         for t in m['traps']:
             print(f'  trap: {t}')
 
@@ -291,7 +303,8 @@ def show_recipes(words):
             if all(w in text for w in want):
                 hits += 1
                 print(f'{n}, {r.get("moment")} on {r.get("prop")}: '
-                      + ', '.join(f'{short_name(k)}={v}' for k, v in r['settings'].items()) + f'. {r.get("why", "")}')
+                      + ', '.join(f'{plan_name(k, m["settings"])}={v}' for k, v in r['settings'].items())
+                      + f'. {r.get("why", "")}')
     if not hits:
         print('no recipe mentions all of: ' + ', '.join(words) + '. Try fewer words, or read '
               'references/effect-settings.md.')
@@ -329,6 +342,11 @@ def usage(paths):
     unused = sorted(known - {catalog_effect(n)[0] for n in by_effect})
     print(f'Never used ({len(unused)}): {", ".join(unused)}')
     print('Ask before bringing in an effect they never use; offer it in one short passage first.')
+
+
+def is_draft(path):
+    """The AI's working draft: rebuilt in place (one .previous copy kept), never shown as a numbered version."""
+    return path is not None and 'draft' in Path(path).stem.lower()
 
 
 def xlights_running():
@@ -647,6 +665,14 @@ class Plan:
                 self.errors.append(f'{where}: {problem}')
                 continue
             base[key] = fmt(v)
+        # A Faces mouth shape (often carried in copied settings) makes xLights ignore the lyric timing track.
+        # When the plan points the face at a track and did not itself ask for a fixed shape, drop the shape.
+        params = spec.get('params') or {}
+        if (base.get('E_CHOICE_Faces_TimingTrack') and 'E_CHOICE_Faces_Phoneme' in base
+                and not any(catalog_key(entry, k) == 'E_CHOICE_Faces_Phoneme' if entry and not re.match(r'[ETBC]_', k)
+                            else k == 'E_CHOICE_Faces_Phoneme' for k in params)):
+            del base['E_CHOICE_Faces_Phoneme']
+            self.notes.append(f'{where}: dropped the copied Faces mouth shape so the face follows its timing track')
         if spec.get('fade_in'):
             base['T_TEXTCTRL_Fadein'] = f"{float(spec['fade_in']):.2f}"
         if spec.get('fade_out'):
@@ -888,13 +914,20 @@ def build(plan_path, check_only=False, force=False):
         return
     if not P.out:
         die('set "out" in the plan')
-    if P.out.exists() and not force:
-        die(f'{P.out} exists. Pick a new versioned name; never overwrite a sequence (use --force only for your own scratch files)')
+    draft = is_draft(P.out)
+    if P.out.exists() and not (force or draft):
+        die(f'{P.out} exists. Build into your working draft (a name with "draft" in it, e.g. "Song - AI draft.xsq"), '
+            f'or pick a new numbered name; never overwrite a numbered or approved sequence')
     if P.base and P.base.resolve() == P.out.resolve():
         die('"out" must differ from "base": the base is the owner\'s save')
-    if P.out.exists() and xlights_running():
+    if draft and P.out.exists():
+        auto = P.out.with_suffix('.xbkp')
+        if auto.exists() and auto.stat().st_mtime > P.out.stat().st_mtime:
+            die(f'The owner has edited the draft in xLights ({auto.name} is newer). Ask them to save it, then use their '
+                f'save as "base" and build into the draft again.')
+    elif P.out.exists() and xlights_running():
         die(f'xLights is open, and {P.out.name} already exists. xLights rewrites the whole sequence when it saves, so '
-            f'overwriting a file it may have open loses work. Write a new versioned name, or close xLights first.')
+            f'overwriting a file it may have open loses work. Write a new numbered name, or close xLights first.')
     if P.base:
         auto = P.base.with_suffix('.xbkp')
         if auto.exists() and auto.stat().st_mtime > P.base.stat().st_mtime:
@@ -1028,13 +1061,20 @@ def build(plan_path, check_only=False, force=False):
     tmp = P.out.with_name(P.out.stem + '.unverified.xsq')
     tree.write(tmp, encoding='UTF-8', xml_declaration=True)
     verify(tmp, P.base)          # exits, leaving only the .unverified file, if anything is wrong
-    if P.out.exists():           # only with --force: keep the old file first
-        bak = P.out.with_name(P.out.name + '.bak-' + __import__('time').strftime('%Y%m%d-%H%M%S'))
+    if P.out.exists():
+        if draft:                # one step back is enough for a working draft: no pile of copies
+            bak = P.out.with_name(P.out.stem + '.previous.xsq')
+        else:                    # --force on a scratch file
+            bak = P.out.with_name(P.out.name + '.bak-' + __import__('time').strftime('%Y%m%d-%H%M%S'))
         shutil.copy2(P.out, bak)
-        print(f'backed up the old file to {bak.name}')
+        print(f'kept the previous version as {bak.name}')
     shutil.move(str(tmp), str(P.out))
     print(f'wrote {P.out}')
-    if xlights_running():
+    if draft:
+        print('This is the working draft: build into it as often as you like. When you show the owner a pass, or '
+              'they approve one, save it as the next numbered version: xsq_tool.py keep "<draft>" "<Song - AI v3.xsq>". '
+              'If the draft is open in xLights, ask them to close and reopen it to see the new version.')
+    elif xlights_running():
         print('xLights is open: open this NEW file there (File > Open). Do not let anyone edit a file xLights has '
               'open from outside xLights: it rewrites the whole sequence when it saves.')
     print('Next: open it in xLights and render (or headless: xLights --headless --show <folder> --media <dir> '
@@ -1114,8 +1154,21 @@ def main():
     u.add_argument('xsq', nargs='+')
     rc = sub.add_parser('recipes', help='settings recipes by moment and prop, e.g. recipes build "mega tree"')
     rc.add_argument('words', nargs='+')
+    k = sub.add_parser('keep', help='save the working draft as a numbered version (when the owner sees or approves it)')
+    k.add_argument('draft')
+    k.add_argument('version')
     a = ap.parse_args()
-    if a.cmd == 'dump':
+    if a.cmd == 'keep':
+        src, dst = Path(a.draft), Path(a.version)
+        if not src.exists():
+            die(f'{src} does not exist')
+        if dst.exists():
+            die(f'{dst} exists: numbered versions are never overwritten; pick the next number')
+        if is_draft(dst):
+            die('a numbered version must not have "draft" in its name')
+        shutil.copy2(src, dst)
+        print(f'kept {src.name} as {dst.name}; keep building into the draft')
+    elif a.cmd == 'dump':
         dump(a)
     elif a.cmd == 'effects':
         show_effects(a.name)

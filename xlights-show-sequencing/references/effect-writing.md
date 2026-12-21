@@ -46,7 +46,7 @@ A plan is JSON. Paths are relative to the plan file.
   "show_folder": ".",
   "base": "Song - owner's latest save.xsq",
   "preferences": "preferences.json",
-  "out": "Song - AI pass v1.xsq",
+  "out": "Song - AI draft.xsq",
   "media": "Media/Song.mp3",
   "envelope": "analysis/envelope.csv",
   "palettes": {"main": ["#FF0000", "#00FF00"], "accent": ["#FFFFFF"]},
@@ -74,7 +74,7 @@ Top level:
 |---|---|
 | `show_folder` | folder with `xlights_rgbeffects.xml`; targets are checked against it |
 | `base` | optional: the owner's latest save. Everything in it is kept exactly; new effects go on new layers |
-| `out` | the new file. Must not exist and must differ from `base` (versioned names) |
+| `out` | the file to write, never the same as `base`. Use the working draft ("Song - AI draft.xsq"), rebuilt in place with one `.previous` copy; any other name must not exist yet. Save a pass the owner sees with `xsq_tool.py keep` |
 | `media`, `duration`, `frame_ms` | audio and length; taken from `base` when there is one (`frame_ms` default 25) |
 | `envelope` | `analyse_audio.py`'s `envelope.csv`, for brightness that follows the music |
 | `palettes` | named colour sets; `colors` can name one |

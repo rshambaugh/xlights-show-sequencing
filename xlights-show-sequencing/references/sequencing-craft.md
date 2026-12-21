@@ -125,11 +125,16 @@ two real renders of the same house:
 | Largest family's share of effect time | 40% chase | 43% sweep | at most 50% |
 | Whole display one colour (80%+ of lit pixels) | 58% of moments | 31% | at most 35% |
 | Left, middle and right all the same colour | 94% of moments | 64% | at most 75% |
-| A section holding one colour over 2 bars (share of its lit time) | 71% (longest 14 bars) | 35% | at most 50% |
-| Street groups leading (share of the song) | 0%: never used | 5% (Left House, Right House) | at least 3% |
+| A section holding one colour over 2 bars (share of its lit time) | 70% (longest 14 bars) | 31% | at most 50% |
+| Street groups leading (share of the song) | 0%: never used | 3% (Left House, Right House) | fails only at 0%; a note under 10% |
+
+These limits come from one house. Treat a failure as a strong prompt to look, and a near-miss as
+a reason to watch closely; the owner's own sections (`--sections`) beat the layout guess, and the
+owner's playbook beats every limit.
 
 The family repetition counts look, not names: Marquee, Single Strand, Bars and Meteors are all a
-chase along a line. Both sequences have most props spending over 75% of their time in one family;
+chase along a line. Bars moving outward from a centre counts as a burst, and Bars set to Custom
+(static stripes) as a texture. Both sequences have most props spending over 75% of their time in one family;
 the check lists those for a second look rather than failing them, because an owner may want it.
 - Saturated, full-brightness colours read from the street; deep half-brightness shades look faded.
 - Layering white over red makes pink. Check the rendered composite, not the palette swatches.
