@@ -37,6 +37,8 @@ WINDOW_S = 1.0           # compare this long before and after a change
 DEFAULT_TOL_S = 0.25     # how far from the marked time a change may land
 COVERAGE_STEP = 0.10     # a rise or drop is at least this share of the section's pixels
 BLACKOUT_MAX = 0.02      # dark: at most this share of pixels lit
+ENERGY_ORDER = {'low': 0, 'medium': 1, 'high': 2, 'peak': 3}
+ENERGY_GAP_MIN = 0.15    # the loudest level's phrases should light at least this much more of the display than low ones
 
 
 def sha(path):
@@ -70,7 +72,15 @@ class Render:
     def __init__(self, xsq, fseq, show, sections_path=None, networks=None):
         self.L = xlights_layout.load(show, networks=networks)
         self.props = sc.pixel_models(self.L)
-        self.owner = json.loads(Path(sections_path).read_text()) if sections_path else {}
+        self.owner = {}
+        if sections_path:
+            try:
+                self.owner = json.loads(Path(sections_path).read_text())
+            except (OSError, ValueError) as e:
+                raise SystemExit(f"{sections_path}: not the owner's display sections ({e.__class__.__name__}). "
+                                 f"sections_file is the JSON that names which groups make up each part of the "
+                                 f"display (as for show_check --sections), not the song's analysis/sections.txt. "
+                                 f"Set it to null if there is none.")
         self.frames, self.step = read_fseq(fseq)
         self.rows = sc.read_rows(xsq)
         self.every = max(1, int(round(SAMPLE_S * 1000 / self.step)))
@@ -255,7 +265,27 @@ def cmd_check(a):
             entry['lead'] = {'result': 'unverifiable', 'why': f'"{lead}" is not a known section'}
         for ch in p.get('changes', []):
             entry['expected'].append(judge(R, ch, known))
+        lit_w = R.window(None, s, e)[0]
+        entry['display_lit'] = round(float(np.mean(lit_w)), 3) if len(lit_w) else None
         results.append(entry)
+
+    # Song level: louder phrases should light more of the display. Each look can change on time and
+    # the show still never build, if the quiet phrases are as full as the loud ones.
+    by_level = {}
+    for r in results:
+        lv = str(r.get('energy') or '').lower()
+        if lv in ENERGY_ORDER and r.get('display_lit') is not None:
+            by_level.setdefault(lv, []).append(r['display_lit'])
+    ladder = {lv: round(float(np.mean(v)), 3) for lv, v in sorted(by_level.items(), key=lambda kv: ENERGY_ORDER[kv[0]])}
+    lows = [ladder[lv] for lv in ladder if ENERGY_ORDER[lv] == 0]
+    loud = [ladder[lv] for lv in ladder if ENERGY_ORDER[lv] >= 2]
+    if lows and loud:
+        gap = round(max(loud) - lows[0], 3)
+        energy = {'lit_by_energy': ladder, 'loud_minus_quiet': gap,
+                  'result': 'observed' if gap >= ENERGY_GAP_MIN else 'missing'}
+    else:
+        energy = {'lit_by_energy': ladder, 'result': 'unverifiable',
+                  'why': 'the score needs both low and high (or peak) phrases'}
 
     plan_notes = []
     if a.plan:
@@ -278,10 +308,18 @@ def cmd_check(a):
             counts[x['result']] += 1
     report = {'schema_version': SCHEMA_VERSION, 'hashes': {'score': sha(a.score), 'xsq': sha(a.xsq),
                                                            'fseq': sha(a.fseq)},
-              'counts': dict(counts), 'problems': problems, 'plan_notes': plan_notes, 'phrases': results}
+              'counts': dict(counts), 'problems': problems, 'plan_notes': plan_notes, 'energy': energy,
+              'phrases': results}
     print(f'score check: {counts["observed"]} observed, {counts["missing"]} missing, '
           f'{counts["unverifiable"]} unverifiable (score {report["hashes"]["score"]}, '
           f'render {report["hashes"]["fseq"]})')
+    lad = ', '.join(f'{lv} {v:.0%}' for lv, v in energy['lit_by_energy'].items())
+    if energy['result'] == 'missing':
+        print(f'  REVIEW the whole song: quiet phrases are nearly as full as loud ones (display lit by energy: {lad}; '
+              f'loud should be at least {ENERGY_GAP_MIN:.0%} above quiet). The show can\'t build: thin the quiet '
+              f'phrases to the lead and one support, and save the whole display for the loudest.')
+    elif lad:
+        print(f'  display lit by energy: {lad}')
     for x in problems + plan_notes:
         print('  problem:', x)
     for r in results:

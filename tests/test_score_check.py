@@ -208,3 +208,43 @@ def test_recipe_check_refuses_a_folder_with_files():
         assert 'not made by recipe_check.py' in proc.stderr + proc.stdout
         assert layout.read_text() == '<xrgb/>'
         assert sorted(p.name for p in show.iterdir()) == ['xlights_rgbeffects.xml']
+
+
+def _energy_show(root, loud_both):
+    """Left Prop lit all 20 s; Right Prop joins for the last 10 s when loud_both."""
+    show = fixtures.two_props(root)
+    frames = np.zeros((80, 6), np.uint8)
+    frames[:, 0:3] = (255, 0, 0)
+    if loud_both:
+        frames[40:, 3:6] = (0, 0, 255)
+    fseq = fixtures.write_fseq(root / 'r.fseq', frames, step_ms=250)
+    xsq = fixtures.write_xsq(root / 's.xsq', {'Left Prop': [('On', 0, 20)], 'Right Prop': [('On', 10, 20)]},
+                             duration=20)
+    return show, xsq, fseq
+
+
+def test_loud_phrases_must_light_more_of_the_display():
+    phrases = [{'id': 'quiet', 'start_s': 0, 'end_s': 10, 'energy': 'low', 'changes': []},
+               {'id': 'loud', 'start_s': 10, 'end_s': 20, 'energy': 'peak', 'changes': []}]
+    for loud_both, want in [(True, 'observed'), (False, 'missing')]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            show, xsq, fseq = _energy_show(root, loud_both)
+            report, out = _check(_score(root, phrases), xsq, fseq, show)
+            assert report['energy']['result'] == want, report['energy']
+            assert ('quiet phrases are nearly as full' in out) == (want == 'missing')
+            assert report['phrases'][0]['display_lit'] == 0.5
+
+
+def test_sections_file_that_is_not_json_says_what_it_is_for():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show, xsq, fseq = _handoff_show(root)
+        song = root / 'sections.txt'
+        song.write_text('0.000\t10.000\tS1 energy 0.2\n')
+        p = root / 'score.json'
+        p.write_text(json.dumps({'schema_version': 1, 'timebase': 'seconds', 'sections_file': str(song),
+                                 'phrases': []}))
+        proc = subprocess.run([sys.executable, str(Path(score_check.__file__)), 'check', str(p), str(xsq),
+                               str(fseq), '--layout', str(show)], capture_output=True, text=True)
+        assert proc.returncode != 0 and 'not the song' in proc.stderr and 'Traceback' not in proc.stderr

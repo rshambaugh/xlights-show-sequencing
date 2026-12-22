@@ -28,10 +28,16 @@ python3 scripts/score_check.py template analysis/sections.txt > analysis/phrase-
 ```
 
 - **Times are seconds**, even when the tempo changes. `bars` is a label for people.
+- **`sections_file`** is the owner's display sections JSON (the one `show_check.py --sections` takes:
+  which groups make up each part of the display), not the song's `analysis/sections.txt`. Use `null`
+  when there is none.
 - **Section names** are the owner's (`sections.json`, the same file `show_check.py --sections` takes),
   or any group or model name in their layout. `null` means the whole display.
 - **`lead_section`** must match the plan's `"leads"` (Step 2) and the owner's own sections.
-- **`energy`**: low, medium or high.
+- **`energy`**: low, medium, high or peak. The check compares how much of the display is lit in each
+  level's phrases: the loudest level should light at least 15 points more than the low phrases, or
+  the show can't build however well each change lands. Three AI-built versions of one song failed
+  this with every phrase about half lit (low 51%, peak 50%).
 - **`changes`**: what the music asks the display to do at that moment. Only these kinds, because
   they can be measured:
 
