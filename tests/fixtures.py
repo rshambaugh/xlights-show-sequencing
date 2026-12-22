@@ -174,7 +174,8 @@ def two_props(root, left='Left Prop', right='Right Prop', group=None):
 
 
 def line_show(root, name='Line A', face=False):
-    inner = '<faceInfo Name="Default"/>' if face else ''
+    """face: True for one plain face definition, or the raw faceInfo / stateInfo XML for the prop."""
+    inner = face if isinstance(face, str) else ('<faceInfo Name="Default"/>' if face else '')
     xml_model = (f'    <model name="{name}" DisplayAs="Matrix" StringType="RGB Nodes" '
                  f'StartChannel="1" parm1="1" parm2="10" parm3="1" WorldPosX="0" WorldPosY="0">'
                  f'{inner}</model>')

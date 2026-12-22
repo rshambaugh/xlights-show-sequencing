@@ -64,9 +64,11 @@ without asking again. The result lives in two places:
    change now. Then study them (SKILL.md Step 0b) and add what you see to `like`, saying where it
    came from ("seen in your 2025 opener").
 7. **Singing faces**, if any. Who each character is, how they act between lines, mouth or eye
-   preferences, and how the cast is chosen per song. Each face's own colours (mouth, eyes, outline):
-   read them from their sequences first (`xsq_tool.py face-colours`), and ask only for faces it
-   could not find. A face given the song's colours is repainted.
+   preferences, and how the cast is chosen per song. Each face's own colours (mouth, eyes, outline),
+   which version of the face they sing with (a prop can have several: Santa, Santa Warm, a bulb in
+   Blue or plain) and its outline state: read them from their sequences first (`xsq_tool.py
+   face-colours`), and ask only for faces it could not find. A face given the song's colours, or the
+   wrong version, looks wrong on the house.
 8. **Songs and the show.** What kind of music, how long a show runs, how songs start and end.
    Don't ask about every kind of sound up front. When a song brings a distinct sound (bass wubs,
    quiet plucks, bells, a riff), ask then, one question, how their display should answer it, and
@@ -130,7 +132,7 @@ file: every group and prop, left to right, with a role hint and empty lists. Fil
 | `props.<name>.ratings` | written by `sampler.py apply`: effect, variant, exact settings, the buttons they clicked, their words |
 | `never_effects` | effects they never want anywhere (from the sampler's "never anywhere") |
 | `props.<name>.words`, `.notes` | their words; direction, speed, role in the show |
-| `faces.<name>` | character, voice, look at rest, their own colours (`colours`: mouth, eyes, outline, outline 2), their words |
+| `faces.<name>` | character, voice, look at rest, their own colours (`colours`: mouth, eyes, outline, outline 2), the face version they sing with (`face_definition`), its outline state (`outline_state`), their words |
 
 Write the same answers, in their words, into the playbook (sections 1 to 4 and "Effect preferences by
 prop"). When props are added to the layout later, run `sheet ... --merge`: new props are added and

@@ -98,8 +98,10 @@ def make_sheet(show):
         'counts_as': {},         # e.g. {"window_or_door": ["<garage door prop>"]}: props the owner groups by feel
         'not_installed': [],     # props in the layout that are not up this year: never sequence them
         # "colours": the face's own colours in Faces palette order (mouth, eyes, outline, outline 2); a face
-        # given the song's colours is repainted. Fill from xsq_tool.py face-colours or ask the owner.
-        'faces': {n: {'character': '', 'voice': '', 'at_rest': '', 'colours': [], 'words': []} for n in L['faces']},
+        # given the song's colours is repainted. "face_definition": the version of the face they sing
+        # with; "outline_state": the state lit as its outline. Fill from xsq_tool.py face-colours or ask.
+        'faces': {n: {'character': '', 'voice': '', 'at_rest': '', 'colours': [], 'face_definition': '',
+                      'outline_state': '', 'words': []} for n in L['faces']},
         'props': props,
     }
 
@@ -174,6 +176,11 @@ def cmd_walk(a):
                   'song\'s colours: ' + ', '.join(no_colours))
             print('   read them from the owner\'s sequences: xsq_tool.py face-colours <their .xsq> --into <this file>; '
                   'or ask (a face whose definition sets its own colours needs nothing)')
+        no_version = [n for n, f in P['faces'].items() if not f.get('face_definition')]
+        if no_version:
+            print('   face version not on record, so a build uses the first one in the layout: '
+                  + ', '.join(no_version) + ' (the same face-colours command reads it; a prop with one version '
+                  'needs nothing)')
     print(f'\nStill open: {", ".join(todo[:15]) or "nothing"}{" ..." if len(todo) > 15 else ""}')
     print('Props usually follow their group: ask about a single prop only when the owner says it is different.')
 

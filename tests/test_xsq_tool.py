@@ -118,6 +118,78 @@ def test_face_with_no_colours_on_record_is_reported():
         assert 'no colours on record' in said, said
 
 
+# A tester's bulb: the first version is plain (painted by the effect), the others bring their own colours.
+BULB_VERSIONS = ('<faceInfo Name="Upright Bulb" Type="NodeRange"/>'
+                 '<faceInfo Name="Blue" Type="NodeRange" CustomColors="1"/>'
+                 '<faceInfo Name="Blue Warm" Type="NodeRange" CustomColors="1"/>'
+                 '<stateInfo Name="Solid Outline" Type="NodeRange" CustomColors="1"/>')
+
+
+def _face_settings(xsq):
+    root = ET.parse(xsq).getroot()
+    db = [e.text or '' for e in root.find('EffectDB')]
+    return [xsq_tool.settings_map(db[int(e.get('ref'))]) for e in root.find('ElementEffects').iter('Effect')
+            if e.get('name') == 'Faces']
+
+
+def test_faces_use_the_version_and_outline_the_owner_uses():
+    # The tester's bulbs sang in the song's colours and Santa came out amber: the skill left the face
+    # version at "Default" (the plain first one) or picked "Warm". The owner's own choice is learned and kept.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Bulb', face=BULB_VERSIONS)
+        theirs = root / 'Owner Song.xsq'
+        _quiet_build(_write_plan(root / 'own.json', _plan(show, theirs, [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces',
+             'settings': 'E_CHOICE_Faces_FaceDefinition=Blue,E_CHECKBOX_Faces_Outline=1,'
+                         'E_CHOICE_Faces_UseState=Solid Outline'}])))
+        prefs = root / 'preferences.json'
+        prefs.write_text(json.dumps({'faces': {'Bulb': {'character': '', 'colours': [], 'words': []}}}))
+        with redirect_stdout(StringIO()):
+            xsq_tool.face_colours([str(theirs)], into=str(prefs))
+        saved = json.loads(prefs.read_text())['faces']['Bulb']
+        assert saved['face_definition'] == 'Blue' and saved['outline_state'] == 'Solid Outline', saved
+        assert saved['face_definition_from'] == ['Owner Song.xsq']
+
+        # a plan that names no version gets the owner's version and outline state
+        out = root / 'New - AI v1.xsq'
+        said = _quiet_build(_write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces'}], preferences=str(prefs))))
+        s = _face_settings(out)[0]
+        assert s['E_CHOICE_Faces_FaceDefinition'] == 'Blue' and s['E_CHOICE_Faces_UseState'] == 'Solid Outline', s
+        assert s['E_CHECKBOX_Faces_Outline'] == '1', s      # the state lights only with Show outline on
+        assert 'uses its "Blue" version' in said, said
+
+        # another version is built as asked, but reported
+        said = _quiet_build(_write_plan(root / 'plan2.json', _plan(show, root / 'New - AI v2.xsq', [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces', 'params': {'FaceDefinition': 'Blue Warm'}}],
+            preferences=str(prefs))))
+        assert 'the owner sings it with "Blue"' in said, said
+
+
+def test_plain_default_face_version_is_reported():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Bulb', face=BULB_VERSIONS)
+        said = _quiet_build(_write_plan(root / 'plan.json', _plan(show, root / 'Song - AI v1.xsq', [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces'}])))
+        assert 'uses "Upright Bulb", which paints in the effect\'s colours' in said, said
+        assert 'Blue, Blue Warm with colours of their own' in said, said
+
+
+def test_face_version_the_prop_does_not_have_is_an_error():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Bulb', face=BULB_VERSIONS)
+        plan = _write_plan(root / 'plan.json', _plan(show, root / 'Song - AI v1.xsq', [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces', 'params': {'FaceDefinition': 'Green'}}]))
+        try:
+            _quiet_build(plan)
+        except SystemExit:
+            pass
+        assert not (root / 'Song - AI v1.xsq').exists()
+
+
 def test_unknown_target_is_rejected():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)

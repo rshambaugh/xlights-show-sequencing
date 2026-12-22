@@ -90,8 +90,15 @@ stretches as missed singing.
   bulb sings in red (a tester's side-by-side showed exactly this). Read each face's colours from the
   owner's own sequences (`scripts/xsq_tool.py face-colours <their .xsq files> --into
   preferences.json`) or ask what colour each part is, and leave `"colors"` out of Faces plan entries:
-  the build then uses the face's own colours, and reports a plan that would repaint a face. A
-  plain white palette is only right for a face that really is white.
+  the build then uses the face's own colours, and reports a plan that would repaint a face.
+- **The owner's version of the face.** A prop can carry several face versions (Santa, Santa No
+  Brows, Santa Warm; a bulb plain, Blue, Red). xLights' "Default" is just the first one in the
+  layout, often a plain version painted by the effect's colours. The same tester's bulbs sang in the
+  song's colours and his Santa came out amber from the Warm version. `face-colours` also saves the
+  version (`face_definition`) and outline state (`outline_state`) the owner sings each face with;
+  leave the face version and outline state out of the plan and the build uses theirs. A version or
+  state the prop does not have stops the build. With nothing on record, the build reports a prop
+  whose first version is plain while others bring their own colours: ask the owner which they use.
 - "Suppress when not singing" with Fade hides a face between lines. Use it only where the owner wants
   the face gone; most owners want faces visible at rest.
 - Splitting a cast by stem works well: words from the lead stem's word times; the backing stem's

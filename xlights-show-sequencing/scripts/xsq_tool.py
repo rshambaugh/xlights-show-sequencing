@@ -6,7 +6,7 @@ instead of being clicked in by hand or hand-written as XML.
     python3 xsq_tool.py check PLAN.json            # validate a plan against the layout, list the xLights traps it hits
     python3 xsq_tool.py build PLAN.json            # write the .xsq: a working draft ("... draft.xsq") is rebuilt in place
     python3 xsq_tool.py keep DRAFT.xsq "Song - AI v3.xsq"   # save the draft as a numbered version the owner sees
-    python3 xsq_tool.py face-colours OWN1.xsq [OWN2.xsq ...] [--into preferences.json]   # each face's own colours
+    python3 xsq_tool.py face-colours OWN1.xsq [OWN2.xsq ...] [--into preferences.json]   # each face's colours, version, outline
 
 dump   lists every effect (element, layer, start, end, effect, colours, settings) and a per-prop
        summary. Use it to study the owner's own hand-built sequences (SKILL.md Step 0b) and to copy
@@ -28,9 +28,12 @@ What it handles for you:
   - row order: group rows are written before model rows, so a per-prop hit is not covered by a
     whole-house group row underneath it
   - traps reported before you render (references/xlights-traps.md)
-  - singing faces keep their own colours: a Faces effect with no colours of its own gets the face's
+  - singing faces keep their own look: a Faces effect with no colours of its own gets the face's
     colours from preferences.json ("faces" -> "colours", filled by face-colours or the owner), and a
-    plan that would repaint a face is reported
+    plan that would repaint a face is reported. A plan that names no face version gets the owner's
+    ("face_definition") and outline state ("outline_state"); a version or state the prop lacks is an
+    error, and falling back to a plain version (xLights' "Default" is the first one) while the prop
+    has versions with their own colours is reported
 Standard library only (Python 3.8+).
 """
 import argparse
@@ -385,70 +388,99 @@ def usage(paths):
 FACE_PARTS = ['mouth', 'eyes', 'outline', 'outline 2', 'eyes (3rd)', 'eyes (closed 3rd)']
 
 
-def face_palettes(paths):
-    """{face model: Counter(palette tuple)} from the Faces effects in the owner's own sequences."""
-    found = defaultdict(Counter)
+def face_usage(paths):
+    """{face model: {'colours': Counter(palette tuple), 'definition': Counter(face version),
+    'outline_state': Counter(state or '')}} from the Faces effects in the owner's own sequences.
+    A missing face version is xLights' "Default" (the model's first face definition)."""
+    found = defaultdict(lambda: {'colours': Counter(), 'definition': Counter(), 'outline_state': Counter()})
     for p in paths:
         try:
             root = ET.parse(p).getroot()
         except (ET.ParseError, OSError) as err:
             print(f'skipped {p}: {err}')
             continue
-        pals = [e.text or '' for e in (root.find('ColorPalettes') or [])]
+        pal_el, db_el = root.find('ColorPalettes'), root.find('EffectDB')
+        pals = [e.text or '' for e in (pal_el if pal_el is not None else [])]
+        db = [e.text or '' for e in (db_el if db_el is not None else [])]
         effects = root.find('ElementEffects')
         for el in (effects if effects is not None else []):
             if el.get('type') != 'model':
                 continue
             for eff in el.iter('Effect'):
-                pi = eff.get('palette')
-                if eff.get('name') != 'Faces' or not pi or not pi.isdigit() or int(pi) >= len(pals):
+                if eff.get('name') != 'Faces':
                     continue
-                cols = tuple(c.upper() for c in palette_colors(pals[int(pi)]))
-                if cols:
-                    found[el.get('name')][cols] += 1
+                use = found[el.get('name')]
+                pi = eff.get('palette')
+                if pi and pi.isdigit() and int(pi) < len(pals):
+                    cols = tuple(c.upper() for c in palette_colors(pals[int(pi)]))
+                    if cols:
+                        use['colours'][cols] += 1
+                ref = eff.get('ref')
+                s = settings_map(db[int(ref)]) if ref and ref.isdigit() and int(ref) < len(db) else {}
+                use['definition'][s.get('E_CHOICE_Faces_FaceDefinition') or 'Default'] += 1
+                outline = s.get('E_CHECKBOX_Faces_Outline') == '1'
+                use['outline_state'][(s.get('E_CHOICE_Faces_UseState') or '') if outline else ''] += 1
     return found
 
 
+# what face-colours learns per face, saved under these names in preferences "faces"
+FACE_LOOK = [('colours', 'colours'), ('definition', 'face_definition'), ('outline_state', 'outline_state')]
+
+
 def face_colours(paths, into=None):
-    """Each face's own colours, read from the Faces effects in the owner's hand-built sequences, so a new
-    sequence keeps Santa white and the blue bulb blue instead of painting them in the song's colours."""
+    """Each face's own look, read from the Faces effects in the owner's hand-built sequences: its colours,
+    the face version (face definition) and the outline state it sings with. A new sequence then keeps Santa
+    white and the blue bulb blue, instead of painting them in the song's colours or picking another version."""
     drafts = [p for p in paths if is_draft(p)]
     paths = [p for p in paths if not is_draft(p)]
     if drafts:
         print(f'left out {len(drafts)} AI draft(s): only the owner\'s own work says what a face looks like')
-    found = face_palettes(paths)
+    found = face_usage(paths)
     if not found:
-        die('no Faces effects with colours in these sequences')
+        die('no Faces effects in these sequences')
     best = {}
-    print('Each face\'s colours in the owner\'s sequences (colour 1 mouth, 2 eyes, 3 outline, 4 outline 2):')
-    for face, counts in sorted(found.items()):
-        cols, n = counts.most_common(1)[0]
-        best[face] = list(cols)
-        others = sum(counts.values()) - n
-        print(f'  {face}: {" ".join(cols)}  ({n} of {sum(counts.values())} Faces effects'
-              + (f'; {len(counts) - 1} other set(s) in {others}' if others else '') + ')')
+    print('Each face in the owner\'s sequences (colour 1 mouth, 2 eyes, 3 outline, 4 outline 2):')
+    for face, use in sorted(found.items()):
+        best[face] = {}
+        lines = []
+        for what, key in FACE_LOOK:
+            counts = use[what]
+            if not counts:
+                continue
+            val, n = counts.most_common(1)[0]
+            best[face][key] = list(val) if what == 'colours' else val
+            shown = ' '.join(val) if what == 'colours' else (val or '(none)')
+            others = sum(counts.values()) - n
+            lines.append(f'{key.replace("_", " ")} {shown} ({n} of {sum(counts.values())}'
+                         + (f'; {len(counts) - 1} other choice(s) in {others}' if others else '') + ')')
+        print(f'  {face}: ' + '; '.join(lines))
     if not into:
-        print('Add --into preferences.json to save them as each face\'s own colours.')
+        print('Add --into preferences.json to save them as each face\'s own look.')
         return best
     into = Path(into)
     P = json.loads(into.read_text())
     faces = P.setdefault('faces', {})
-    saved, kept = [], []
-    for face, cols in best.items():
+    saved, kept = defaultdict(list), defaultdict(list)
+    for face, look in best.items():
         entry = faces.setdefault(face, {'character': '', 'voice': '', 'at_rest': '', 'words': []})
-        if entry.get('colours'):
-            kept.append(face)            # the owner's answer, or an earlier reading: never overwritten
-            continue
-        entry['colours'] = cols
-        entry['colours_from'] = sorted(Path(p).name for p in paths)
-        saved.append(face)
+        for key, val in look.items():
+            if entry.get(key) or (key != 'colours' and key in entry and entry.get(key + '_from')):
+                kept[key].append(face)   # the owner's answer, or an earlier reading: never overwritten
+                continue
+            entry[key] = val
+            entry[key + '_from'] = sorted(Path(p).name for p in paths)
+            saved[key].append(face)
     if saved:
         bak = into.with_name(into.name + '.bak-' + time.strftime('%Y%m%d-%H%M%S'))
         bak.write_text(into.read_text())
         into.write_text(json.dumps(P, indent=1))
-    print(f'saved colours for {len(saved)} face(s) in {into}' + (f': {", ".join(saved)}' if saved else ''))
-    if kept:
-        print(f'already set, left as is: {", ".join(kept)}')
+    for _, key in FACE_LOOK:
+        if saved.get(key):
+            print(f'saved {key.replace("_", " ")} for {len(saved[key])} face(s) in {into}: {", ".join(saved[key])}')
+        if kept.get(key):
+            print(f'{key.replace("_", " ")} already set, left as is: {", ".join(kept[key])}')
+    if not saved:
+        print(f'nothing new saved in {into}')
     return best
 
 
@@ -919,13 +951,108 @@ class Plan:
             a_ms, b_ms = self.ms(a), self.ms(b)
             if b_ms <= a_ms:
                 continue
-            cols = self.face_colours(where, name, colors, given) if kind == 'Faces' else colors
+            here_settings, cols = settings, colors
+            if kind == 'Faces':
+                here_settings, version = self.face_look(where, name, settings, spec)
+                cols = self.face_colours(where, name, colors, given, version)
             pal = self.palette_text(cols, float(spec.get('brightness', 100)), spec.get('follow_music', False), a_ms, b_ms,
                                     env=self.env_for(spec))
-            self.placed.append((name, a_ms, b_ms, kind, settings, pal, prio, where))
+            self.placed.append((name, a_ms, b_ms, kind, here_settings, pal, prio, where))
             self.trap_checks(where, kind, name, spec, cols, a_ms, b_ms)
 
-    def face_colours(self, where, name, colors, given):
+    def face_look(self, where, name, settings, spec):
+        """The face version (face definition) and outline state a Faces effect uses on this prop.
+
+        A singing prop can carry several versions (Santa, Santa Warm, Santa No Brows; a bulb in Blue, Red or
+        plain), and "Default" is simply the first one in the layout. A tester's bulbs sang in the song's
+        colours because the first version was the plain one, and his Santa came out amber from the Warm one.
+        So: the version and outline state the owner uses for this face (preferences "faces", read from
+        their sequences by face-colours) unless the plan names one; a name the prop does not have is an
+        error; and picking a version that paints in the song's colours while the prop has ones with their
+        own colours is reported. Returns (settings, the version name as on the prop, or None)."""
+        model = name.split('/', 1)[0]
+        m = self.models.get(model) or {}
+        faces = m.get('faces') or []
+        if not faces:
+            return settings, None
+        rec = (self.prefs.get('faces') or {}).get(model) or {}
+        said = self.__dict__.setdefault('_face_look_said', set())
+        smap = settings_map(settings)
+        add = []
+        version = smap.get('E_CHOICE_Faces_FaceDefinition')
+        mine = rec.get('face_definition')
+        if mine and mine not in faces and mine not in ('Default', 'Rendered'):
+            if (model, 'gone') not in said:
+                self.notes.append(f'OWNER {where}: "{model}" has no face version "{mine}" any more (preferences '
+                                  f'"faces"); its versions are {", ".join(faces)}. Ask the owner which one to use')
+                said.add((model, 'gone'))
+            mine = None
+        if version is None and mine:
+            version = mine
+            add.append(f'E_CHOICE_Faces_FaceDefinition={mine}')
+            if (model, 'version') not in said:
+                self.notes.append(f'{where}: Faces on "{model}" uses its "{mine}" version (preferences "faces")')
+                said.add((model, 'version'))
+        elif version is not None and mine and version != mine and (model, 'other') not in said:
+            self.notes.append(f'OWNER {where}: Faces on "{model}" uses the "{version}" version; the owner sings it '
+                              f'with "{mine}". Leave the face version out to keep theirs, unless they asked')
+            said.add((model, 'other'))
+        if version is not None and version not in faces and version not in ('Default', 'Rendered'):
+            self.errors.append(f'{where}: "{model}" has no face version "{version}" (its versions: '
+                               f'{", ".join(faces)})')
+            return settings, None
+        actual = faces[0] if version in (None, 'Default') else version
+        own = m.get('face_own_colours') or []
+        if (version != 'Rendered' and actual not in own and own and not rec.get('colours')
+                and (model, 'plain') not in said):
+            how = f'"{version}" picks' if version else 'with no face version named, xLights uses'
+            self.notes.append(f'OWNER {where}: on "{model}", {how} "{actual}", which paints in the effect\'s '
+                              f'colours; this prop also has {", ".join(own)} with colours of their own. Ask the owner '
+                              f'which version they sing it with, or read it from their sequences (xsq_tool.py '
+                              f'face-colours <their .xsq> --into preferences.json)')
+            said.add((model, 'plain'))
+            self.__dict__.setdefault('_face_said', set()).add(model)   # covers the "no colours on record" note
+        elif version is None and len(faces) > 1 and not mine and (model, 'which') not in said:
+            self.notes.append(f'OWNER {where}: "{model}" has {len(faces)} face versions ({", ".join(faces)}) and none '
+                              f'is on record; xLights uses the first, "{faces[0]}". Ask the owner which one they use')
+            said.add((model, 'which'))
+        state = smap.get('E_CHOICE_Faces_UseState')
+        states = m.get('states') or []
+        outline_asked = self.plan_sets(spec, 'E_CHECKBOX_Faces_Outline')
+        if (state is None and rec.get('outline_state')
+                and (not outline_asked or smap.get('E_CHECKBOX_Faces_Outline') == '1')):
+            if rec['outline_state'] in states:
+                # the state lights only with Show outline on, and the panel default is off
+                smap.pop('E_CHECKBOX_Faces_Outline', None)
+                add.append('E_CHECKBOX_Faces_Outline=1')
+                add.append(f'E_CHOICE_Faces_UseState={rec["outline_state"]}')
+                if (model, 'state') not in said:
+                    self.notes.append(f'{where}: Faces on "{model}" lights its outline from the '
+                                      f'"{rec["outline_state"]}" state (preferences "faces")')
+                    said.add((model, 'state'))
+            elif (model, 'state gone') not in said:
+                self.notes.append(f'OWNER {where}: "{model}" has no state "{rec["outline_state"]}" any more '
+                                  f'(preferences "faces"); the outline uses the face version\'s own outline')
+                said.add((model, 'state gone'))
+        elif state and state not in states:
+            self.errors.append(f'{where}: "{model}" has no state "{state}" for the face outline (its states: '
+                               f'{", ".join(states) or "none"})')
+        if not add:
+            return settings, actual
+        return ','.join([f'{k}={v}' for k, v in smap.items()] + add), actual
+
+    @staticmethod
+    def plan_sets(spec, key):
+        """True if the plan itself (its params or copied settings) sets this xLights key."""
+        if key in settings_map(spec.get('settings', '')):
+            return True
+        _, entry = catalog_effect(spec.get('effect', ''))
+        for k in (spec.get('params') or {}):
+            if k == key or (entry and not re.match(r'[ETBC]_', k) and catalog_key(entry, k) == key):
+                return True
+        return False
+
+    def face_colours(self, where, name, colors, given, version=None):
         """The colours a Faces effect paints with. xLights colours a face from the effect's palette (1 mouth,
         2 eyes, 3 outline, 4 outline 2) unless its face definition sets its own colours, so giving a face
         the song's colours repaints it: a white Santa turns orange, a blue bulb sings in red."""
@@ -933,7 +1060,9 @@ class Plan:
         m = self.models.get(model) or {}
         if not m.get('faces'):
             return colors
-        if m.get('face_own_colours') and set(m['face_own_colours']) >= set(m['faces']):
+        if version and version in (m.get('face_own_colours') or []):
+            return colors                     # this face version brings its own colours
+        if not version and m.get('face_own_colours') and set(m['face_own_colours']) >= set(m['faces']):
             return colors                     # every face definition brings its own colours
         own = [c.upper() for c in ((self.prefs.get('faces') or {}).get(model) or {}).get('colours') or []]
         said = self.__dict__.setdefault('_face_said', set())
@@ -1428,9 +1557,11 @@ def main():
     u = sub.add_parser('usage', help="which effects the owner's own sequences use, and on which props")
     u.add_argument('xsq', nargs='+')
     fc = sub.add_parser('face-colours', aliases=['face-colors'],
-                        help="each singing face's own colours, read from the owner's own sequences")
+                        help="each singing face's own colours, face version and outline state, read from the "
+                             "owner's own sequences")
     fc.add_argument('xsq', nargs='+')
-    fc.add_argument('--into', help='preferences.json: save them as each face\'s "colours" (never overwrites)')
+    fc.add_argument('--into', help='preferences.json: save them as each face\'s "colours", "face_definition" and '
+                                   '"outline_state" (never overwrites)')
     rc = sub.add_parser('recipes', help='settings recipes by moment and prop, e.g. recipes build "mega tree"')
     rc.add_argument('words', nargs='+')
     k = sub.add_parser('keep', help='save the working draft as a numbered version (when the owner sees or approves it)')

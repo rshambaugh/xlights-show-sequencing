@@ -109,7 +109,8 @@ the owner had already hand-built many of the faces and effects, and the AI never
    lists the effects they use (in how many sequences, on which props) and the ones they never use.
    That list is their effect vocabulary. If the display has singing faces, also run
    `scripts/xsq_tool.py face-colours <their .xsq files> --into preferences.json`: it saves each
-   face's own colours, so a build paints the faces as they really are, not in the song's colours.
+   face's own colours, the face version they sing it with and its outline state, so a build paints
+   the faces as they really are, not in the song's colours or in another version of the face.
 3. Write the techniques into the playbook as theirs, and build from them: reuse their hit grids and
    settings where they fit. Hand-placed hits are often 50-150 ms off the beat; keep the pattern and
    snap each hit to the measured beat or half beat.
