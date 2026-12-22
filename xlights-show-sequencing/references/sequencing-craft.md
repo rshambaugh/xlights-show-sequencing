@@ -128,6 +128,21 @@ two real renders of the same house:
 | A section holding one colour over 2 bars (share of its lit time) | 70% (longest 14 bars) | 31% | at most 50% |
 | Street groups leading (share of the song) | 0%: never used | 3% (Left House, Right House) | fails only at 0%; a note under 10% |
 
+Two more, from an AI-built sequence that passed every row above and still looked like "the same
+thing over and over" to its owner. Every prop changed effect every bar, so no single prop repeated,
+but the whole song had the same density and the same tick:
+
+| | Three AI versions the owner rejected (same song) | Two shows the owner liked | Limit |
+|---|---|---|---|
+| Display lit per bar, 10th to 90th percentile | 51-66%, 51-68%, 44-72% (spread 15-28 points) | 26-62%, 30-81% (36 and 51) | spread at least 30 points, unless some bars go quiet |
+| Bars under 25% lit | 0% in all three | 9%, 4% | the flat check fails only when there are none |
+| Effects exactly one bar long | 60%, 0%, 58% | 3%, 3% | at most 40% |
+
+A display that is equally full all song can't build: the drop looks like the verse. Let lulls thin
+out to one or two props and keep the whole display for the biggest moments. Effects cut to the bar
+grid tick like a clock; shape them to the phrase instead (long looks that build, short hits on the
+accents, changes where the music changes).
+
 These limits come from one house. Treat a failure as a strong prompt to look, and a near-miss as
 a reason to watch closely; the owner's own sections (`--sections`) beat the layout guess, and the
 owner's playbook beats every limit.

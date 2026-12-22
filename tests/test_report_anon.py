@@ -51,6 +51,8 @@ def _secret_show(root):
     frames = np.zeros((n, 9), np.uint8)
     red, blue, green = (255, 0, 0), (0, 0, 255), (0, 255, 0)
     for i in range(n):
+        if (i // 8) % 5 == 0:                     # every fifth 2-second bar is dark, so the show isn't flat
+            continue
         frames[i, 0:3] = red if i % 2 == 0 else blue
         frames[i, 3:6] = blue if i % 2 == 0 else red
         frames[i, 6:9] = green if i % 2 == 0 else red

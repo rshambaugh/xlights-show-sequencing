@@ -155,6 +155,10 @@ whose leads have no effects, and an instrumental plan with no leads at all. **Wr
 data too**, `analysis/phrase-score.json` (`references/phrase-score.md`): each phrase's times, sound,
 lead section, energy, and the changes the music asks for (a lead handoff, a new look or colour, the
 display filling up or dropping out). Start it with `scripts/score_check.py template analysis/sections.txt`.
+**A full-song build needs this file**: Step 4 runs the music check on it. Build the big looks from
+the score, not from a rotation: a lull thins to one or two props, a build adds props, the drop
+fills the display, and each look lasts as long as its phrase. Cycling a few effects one bar each
+across the same groups all song fails the show check, however well the small hits follow the notes.
 
 **Song brief (optional).** Offer once per song: "Want to give me a song brief: the story, the
 feel, how it moves, colour ideas? You can paste one from another AI, or I'll write one." Testers

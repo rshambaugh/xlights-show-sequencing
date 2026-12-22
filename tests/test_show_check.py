@@ -2,6 +2,8 @@
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 import show_check
 
 import fixtures
@@ -46,6 +48,50 @@ def test_rendered_single_blip_is_a_long_hold():
     report = _run_colour('blip')
     assert report['held_long_share'] == 1.0
     assert any(f.startswith('Colours sit still') for f in report['fails'])
+
+
+def _run_dynamics(pattern):
+    """40 two-second bars on two one-pixel props. 'flat': both lit all song, every effect one bar long.
+    'shaped': quiet bars and effects of many lengths."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.two_props(root)
+        n = 320                                   # 250 ms frames, 80 s, 40 bars of 2 s
+        frames = np.zeros((n, 6), np.uint8)
+        if pattern == 'flat':
+            frames[:, 0:3] = fixtures.RED
+            frames[:, 3:6] = fixtures.BLUE
+            effs = [(['On', 'Twinkle', 'Plasma', 'Shockwave'][i % 4], 2 * i, 2 * i + 2) for i in range(40)]
+        else:
+            for i in range(n):
+                bar = i // 8
+                if bar % 5 != 0:                  # every fifth bar is dark
+                    frames[i, 0:3] = fixtures.RED if bar % 2 else fixtures.GREEN
+                if bar % 3 == 0:
+                    frames[i, 3:6] = fixtures.BLUE
+            effs, t, k = [], 0.0, 0
+            for length in [7, 0.5, 0.5, 3, 11, 1.5, 6, 0.5, 13, 5, 9, 4, 0.5, 18.5]:
+                effs.append((['On', 'Twinkle', 'Plasma', 'Shockwave'][k % 4], t, t + length))
+                t, k = t + length, k + 1
+        fseq = fixtures.write_fseq(root / 'r.fseq', frames, step_ms=250)
+        xsq = fixtures.write_xsq(root / 's.xsq', {'Left Prop': effs}, duration=80, timing=('Bars', 40, 2.0))
+        return show_check.check(xsq, fseq, show)
+
+
+def test_flat_and_clockwork_sequences_fail():
+    r = _run_dynamics('flat')
+    assert r['dynamics']['spread'] == 0.0 and r['dynamics']['quiet_share'] == 0.0
+    assert r['one_bar_effects_share'] == 1.0
+    assert any(f.startswith('The display is equally full') for f in r['fails'])
+    assert any(f.startswith('Effects change on the bar line') for f in r['fails'])
+
+
+def test_shaped_sequence_passes_dynamics():
+    r = _run_dynamics('shaped')
+    assert r['dynamics']['quiet_share'] > 0
+    assert r['one_bar_effects_share'] < show_check.CLOCKWORK_MAX
+    assert not any(f.startswith('The display is equally full') for f in r['fails'])
+    assert not any(f.startswith('Effects change on the bar line') for f in r['fails'])
 
 
 def test_starter_street_groups_skip_the_whole_house():

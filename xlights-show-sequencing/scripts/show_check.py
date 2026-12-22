@@ -73,6 +73,9 @@ SECTIONS_SAME_MAX = 0.75   # at most this share of moments may show every street
 HOLD_SHARE = 0.60          # a section "holds" a colour while that colour is at least this share of its lit pixels
 HOLD_BARS = 2              # a colour held longer than this many bars on a section counts as a long hold
 HOLD_LONG_MAX = 0.50       # at most this share of the sections' lit time may sit in long holds
+FLAT_SPREAD_MIN = 0.30     # the display's lit share per bar should range at least this much (10th to 90th percentile)
+QUIET_BAR = 0.25           # a bar is quiet when under this share of the display's pixels is lit
+CLOCKWORK_MAX = 0.40       # at most this share of effects may last exactly one bar
 STREET_LEAD_MIN = 0.01     # street groups that (almost) never carry an effect fail: they never lead
 STREET_LEAD_LOW = 0.10     # below this, a note asks the owner (street groups are guessed from the layout)
 SAMPLE_S = 0.25
@@ -306,6 +309,36 @@ def colour_holds(states, bar_s):
     return out
 
 
+def bar_coverage(frames, step, L, props, bar_s):
+    """Share of the display's pixels lit in each bar (8 samples a bar)."""
+    sl = slices(L, props, frames.shape[1])
+    per_bar = max(1, int(round(bar_s * 1000 / step)))
+    out = []
+    for i in range(0, len(frames) - per_bar + 1, per_bar):
+        lit = [pixels(frames[j], sl).max(1) > LIT for j in range(i, i + per_bar, max(1, per_bar // 8))]
+        out.append(float(np.mean(lit)) if lit and len(lit[0]) else 0.0)
+    return out
+
+
+def dynamics(cov):
+    """How much the display's fullness changes over the song: spread of per-bar lit share and quiet bars."""
+    if not cov:
+        return {'bars': 0, 'lit_median': 0, 'lit_p10': 0, 'lit_p90': 0, 'spread': 0, 'quiet_share': 0}
+    c = np.array(cov)
+    p10, p90 = np.percentile(c, 10), np.percentile(c, 90)
+    return {'bars': len(c), 'lit_median': round(float(np.median(c)), 3), 'lit_p10': round(float(p10), 3),
+            'lit_p90': round(float(p90), 3), 'spread': round(float(p90 - p10), 3),
+            'quiet_share': round(float(np.mean(c < QUIET_BAR)), 3)}
+
+
+def clockwork(rows, bar_s):
+    """Share of effects (with a look) whose length is one bar, within 10%."""
+    lens = [b - a for effs in rows.values() for name, a, b in effs if family(name)]
+    if not lens:
+        return 0.0
+    return round(float(np.mean([abs(x - bar_s) <= 0.1 * bar_s for x in lens])), 3)
+
+
 def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_given=None):
     L = xlights_layout.load(show, networks=networks)
     rows = read_rows(xsq)
@@ -357,6 +390,17 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
     if colour['moments_all_sections_lit'] and colour['sections_same_colour_share'] > SECTIONS_SAME_MAX:
         fails.append(f"Every street section shows the same colour at the same moment in "
                      f"{colour['sections_same_colour_share']:.0%} of moments ({', '.join(sections)}).")
+    dyn = dynamics(bar_coverage(frames, step, L, props, bar_s))
+    if dyn['bars'] >= 16 and dyn['spread'] < FLAT_SPREAD_MIN and dyn['quiet_share'] == 0:
+        fails.append(f"The display is equally full all song: in most bars {dyn['lit_p10']:.0%} to {dyn['lit_p90']:.0%} "
+                     f"of its pixels are lit, and no bar drops under {QUIET_BAR:.0%}. Quiet passages and drops look "
+                     f"the same, so the show never builds. Let lulls thin out to one or two props and save the whole "
+                     f"display for the biggest moments.")
+    tick = clockwork(rows, bar_s)
+    if tick > CLOCKWORK_MAX:
+        fails.append(f"Effects change on the bar line like clockwork: {tick:.0%} of effects last exactly one bar "
+                     f"(limit {CLOCKWORK_MAX:.0%}). Shape effects to the phrase: long looks that build, short hits on "
+                     f"the accents, changes where the music changes.")
     unused = [g for g, s in street_used.items() if s == 0]
     if streets and street_share < STREET_LEAD_MIN:
         fails.append(f"The owner's street groups never carry an effect ({street_share:.0%} of the song); they never "
@@ -399,6 +443,7 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
             'per_row': per_row,
             'display_family_mix': mix, 'colour': colour, 'sections': {k: len(v) for k, v in sections.items()},
             'street_groups': street_used, 'street_groups_share': street_share,
+            'dynamics': dyn, 'one_bar_effects_share': tick,
             'fails': fails, 'notes': notes, 'ready': not fails}
 
 
@@ -474,6 +519,10 @@ def fail_kinds(fails):
             kinds.append('lead_missing')
         elif f.startswith('The plan says') and 'no effects' in f:
             kinds.append('lead_empty')
+        elif f.startswith('The display is equally full'):
+            kinds.append('flat')
+        elif f.startswith('Effects change on the bar line'):
+            kinds.append('clockwork')
         else:
             kinds.append('other')
     return kinds
@@ -561,6 +610,9 @@ def anonymize(report, layout):
             'rows_leaning': report.get('rows_leaning'),
             'top_family_share': next(iter(mix.values()), 0),
             'family_count': len(mix),
+            'lit_spread': (report.get('dynamics') or {}).get('spread'),
+            'quiet_bar_share': (report.get('dynamics') or {}).get('quiet_share'),
+            'one_bar_effects_share': report.get('one_bar_effects_share'),
         },
         'holds': {
             'section_count': len(hold_sections),
@@ -592,6 +644,9 @@ def anonymize(report, layout):
             'hold_long_max': HOLD_LONG_MAX,
             'street_lead_min': STREET_LEAD_MIN,
             'street_lead_low': STREET_LEAD_LOW,
+            'flat_spread_min': FLAT_SPREAD_MIN,
+            'quiet_bar': QUIET_BAR,
+            'clockwork_max': CLOCKWORK_MAX,
         },
     }
 
@@ -634,6 +689,11 @@ def main():
                       for k, h in r['colour_holds'].items()))
     print(f"  street groups: {len(used)} of {len(r['street_groups'])} used, lit by them {r['street_groups_share']:.0%} of the song"
           + (' (' + ', '.join(f'{g} {s:.0%}' for s, g in used[:6]) + ' of the song)' if used else ''))
+    d = r['dynamics']
+    print(f"  display lit per bar: median {d['lit_median']:.0%}, most bars {d['lit_p10']:.0%} to {d['lit_p90']:.0%} "
+          f"(spread {d['spread']:.0%}, limit {FLAT_SPREAD_MIN:.0%} unless some bars go quiet); quiet bars "
+          f"{d['quiet_share']:.0%}; effects exactly one bar long {r['one_bar_effects_share']:.0%} "
+          f"(limit {CLOCKWORK_MAX:.0%})")
     print('\nNOT READY TO SHOW:' if r['fails'] else '\nNo sameness found at these limits.')
     for f in r['fails']:
         print('  -', f)
