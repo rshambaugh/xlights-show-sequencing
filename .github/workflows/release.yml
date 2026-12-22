@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install numpy
+        run: python3 -m pip install --disable-pip-version-check 'numpy>=1.24'
+      - name: Run the tests
+        run: python3 tests/run.py
+      - name: Build the zip with tools/package.sh
+        run: |
+          set -euo pipefail
+          bash tools/package.sh
+          test -f dist/xlights-show-sequencing.zip
+          test -f dist/SHA256SUMS.txt
+          test -f dist/XLIGHTS_AI_PLAYBOOK.md
+      - name: Write release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          def release_notes(text, version):
+              """Return the CHANGELOG section for version.
+
+              Headings are '## 0.7.2 (2026-12-21)' or '## 0.7.0 (2026-12-21): title'.
+              A tag v0.7.2 selects 0.7.2. The section runs from that heading to the
+              next '## ' heading. LookupError when the section is missing or has no body.
+              """
+              version = version.strip()
+              if version.startswith('v'):
+                  version = version[1:]
+              if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+                  raise LookupError(f'not a version: {version}')
+              match = re.search(rf'(?m)^## {re.escape(version)}(?:\s|$).*', text)
+              if not match:
+                  raise LookupError(f'CHANGELOG.md has no section for {version}')
+              rest = text[match.end():]
+              nxt = re.search(r'(?m)^## ', rest)
+              end = match.end() + nxt.start() if nxt else len(text)
+              chunk = text[match.start():end].strip()
+              body = chunk.split('\n', 1)[1].strip() if '\n' in chunk else ''
+              if not body:
+                  raise LookupError(f'CHANGELOG.md section for {version} is empty')
+              return chunk + '\n'
+
+          def main():
+              version = os.environ.get('TAG', '')
+              if not version:
+                  print('TAG is not set', file=sys.stderr)
+                  return 1
+              path = Path('CHANGELOG.md')
+              if not path.is_file():
+                  print('CHANGELOG.md is missing', file=sys.stderr)
+                  return 1
+              try:
+                  notes = release_notes(path.read_text(encoding='utf-8'), version)
+              except LookupError as exc:
+                  print(exc, file=sys.stderr)
+                  return 1
+              dest = Path('dist/RELEASE_NOTES.md')
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_text(notes, encoding='utf-8')
+              return 0
+
+          if __name__ == '__main__':
+              sys.exit(main())
+          PY
+          test -s dist/RELEASE_NOTES.md
+      - name: Attach the zip, checksums, and playbook to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          notes=dist/RELEASE_BODY.md
+          {
+            printf '%s\n\n' '**Install:** download `xlights-show-sequencing.zip` below and follow the README, section 3. `XLIGHTS_AI_PLAYBOOK.md` is the one-file version for other AI tools. `SHA256SUMS.txt` has the checksums.'
+            cat dist/RELEASE_NOTES.md
+          } > "$notes"
+          assets=(
+            dist/xlights-show-sequencing.zip
+            dist/SHA256SUMS.txt
+            dist/XLIGHTS_AI_PLAYBOOK.md
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" --notes-file "$notes"
+          else
+            gh release create "$tag" "${assets[@]}" --title "$tag" --notes-file "$notes"
+          fi
