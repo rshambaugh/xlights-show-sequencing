@@ -1,5 +1,13 @@
 # Changes
 
+## 0.8.2 (2026-12-21): no faces in songs without vocals
+
+**Changed**
+- **Singing faces stay out of instrumental songs** unless you ask for them. Before, an AI could
+  leave the faces lit and blinking through a whole song with no vocals, which gives the faces nothing
+  to sing. Now it asks you once whether you want the faces used some other way in that song, and
+  records your answer in your playbook.
+
 ## 0.8.1 (2026-12-21): catch a show that never builds
 
 A sequence can change its effect every bar, in several colours, and still look like the same thing

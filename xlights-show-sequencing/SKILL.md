@@ -228,6 +228,9 @@ Singing faces have their own rules: `references/singing-faces.md`. In short: pro
 not give the lead to the face that led the previous song, and wait for the person's yes before
 placing a mouth; sync from the vocal stem, each syllable on its own onset, the mouth shape matching
 the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.py faces`.
+**In a song with no vocals, leave the faces out** unless the person asks for them: a face lit and
+blinking for a whole instrumental has nothing to sing. Ask once whether they want the faces used
+some other way in that song, and record the answer in the playbook.
 
 ## Step 4: verify before the person sees it
 
