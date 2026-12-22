@@ -6,6 +6,7 @@ instead of being clicked in by hand or hand-written as XML.
     python3 xsq_tool.py check PLAN.json            # validate a plan against the layout, list the xLights traps it hits
     python3 xsq_tool.py build PLAN.json            # write the .xsq: a working draft ("... draft.xsq") is rebuilt in place
     python3 xsq_tool.py keep DRAFT.xsq "Song - AI v3.xsq"   # save the draft as a numbered version the owner sees
+    python3 xsq_tool.py face-colours OWN1.xsq [OWN2.xsq ...] [--into preferences.json]   # each face's own colours
 
 dump   lists every effect (element, layer, start, end, effect, colours, settings) and a per-prop
        summary. Use it to study the owner's own hand-built sequences (SKILL.md Step 0b) and to copy
@@ -27,6 +28,9 @@ What it handles for you:
   - row order: group rows are written before model rows, so a per-prop hit is not covered by a
     whole-house group row underneath it
   - traps reported before you render (references/xlights-traps.md)
+  - singing faces keep their own colours: a Faces effect with no colours of its own gets the face's
+    colours from preferences.json ("faces" -> "colours", filled by face-colours or the owner), and a
+    plan that would repaint a face is reported
 Standard library only (Python 3.8+).
 """
 import argparse
@@ -39,6 +43,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -177,6 +182,16 @@ def catalog():
 
 def catalog_effect(kind):
     return catalog().get(str(kind).lower(), (None, None))
+
+
+def saved_name(kind):
+    """The name xLights itself saves for an effect. A few differ from the name its menus show
+    (Single Strand is saved as SingleStrand, Snow Flakes as Snowflakes, Snow Storm as Snowstorm), and
+    writing the shown name makes every one of those effects look changed after the first save."""
+    name, entry = catalog_effect(kind)
+    if not entry:
+        return kind
+    return entry.get('saved_as', name)
 
 
 def short_name(key):
@@ -363,6 +378,78 @@ def usage(paths):
     unused = sorted(known - {catalog_effect(n)[0] for n in by_effect})
     print(f'Never used ({len(unused)}): {", ".join(unused)}')
     print('Ask before bringing in an effect they never use; offer it in one short passage first.')
+
+
+# A Faces effect paints a face from its palette unless the face definition sets its own colours
+# (FacesEffect.cpp): colour 1 the mouth, 2 the eyes, 3 the outline, 4 the second outline.
+FACE_PARTS = ['mouth', 'eyes', 'outline', 'outline 2', 'eyes (3rd)', 'eyes (closed 3rd)']
+
+
+def face_palettes(paths):
+    """{face model: Counter(palette tuple)} from the Faces effects in the owner's own sequences."""
+    found = defaultdict(Counter)
+    for p in paths:
+        try:
+            root = ET.parse(p).getroot()
+        except (ET.ParseError, OSError) as err:
+            print(f'skipped {p}: {err}')
+            continue
+        pals = [e.text or '' for e in (root.find('ColorPalettes') or [])]
+        effects = root.find('ElementEffects')
+        for el in (effects if effects is not None else []):
+            if el.get('type') != 'model':
+                continue
+            for eff in el.iter('Effect'):
+                pi = eff.get('palette')
+                if eff.get('name') != 'Faces' or not pi or not pi.isdigit() or int(pi) >= len(pals):
+                    continue
+                cols = tuple(c.upper() for c in palette_colors(pals[int(pi)]))
+                if cols:
+                    found[el.get('name')][cols] += 1
+    return found
+
+
+def face_colours(paths, into=None):
+    """Each face's own colours, read from the Faces effects in the owner's hand-built sequences, so a new
+    sequence keeps Santa white and the blue bulb blue instead of painting them in the song's colours."""
+    drafts = [p for p in paths if is_draft(p)]
+    paths = [p for p in paths if not is_draft(p)]
+    if drafts:
+        print(f'left out {len(drafts)} AI draft(s): only the owner\'s own work says what a face looks like')
+    found = face_palettes(paths)
+    if not found:
+        die('no Faces effects with colours in these sequences')
+    best = {}
+    print('Each face\'s colours in the owner\'s sequences (colour 1 mouth, 2 eyes, 3 outline, 4 outline 2):')
+    for face, counts in sorted(found.items()):
+        cols, n = counts.most_common(1)[0]
+        best[face] = list(cols)
+        others = sum(counts.values()) - n
+        print(f'  {face}: {" ".join(cols)}  ({n} of {sum(counts.values())} Faces effects'
+              + (f'; {len(counts) - 1} other set(s) in {others}' if others else '') + ')')
+    if not into:
+        print('Add --into preferences.json to save them as each face\'s own colours.')
+        return best
+    into = Path(into)
+    P = json.loads(into.read_text())
+    faces = P.setdefault('faces', {})
+    saved, kept = [], []
+    for face, cols in best.items():
+        entry = faces.setdefault(face, {'character': '', 'voice': '', 'at_rest': '', 'words': []})
+        if entry.get('colours'):
+            kept.append(face)            # the owner's answer, or an earlier reading: never overwritten
+            continue
+        entry['colours'] = cols
+        entry['colours_from'] = sorted(Path(p).name for p in paths)
+        saved.append(face)
+    if saved:
+        bak = into.with_name(into.name + '.bak-' + time.strftime('%Y%m%d-%H%M%S'))
+        bak.write_text(into.read_text())
+        into.write_text(json.dumps(P, indent=1))
+    print(f'saved colours for {len(saved)} face(s) in {into}' + (f': {", ".join(saved)}' if saved else ''))
+    if kept:
+        print(f'already set, left as is: {", ".join(kept)}')
+    return best
 
 
 def is_draft(path):
@@ -717,6 +804,10 @@ class Plan:
         if not kind:
             self.errors.append(f'{where}: no "effect"')
             return
+        cat_name, _entry = catalog_effect(kind)
+        if cat_name and cat_name != kind:      # SingleStrand, snowstorm -> the one name the checks below use
+            kind = cat_name
+            spec = dict(spec, effect=cat_name)
         tgt = spec.get('target') or spec.get('targets')
         cycle = spec.get('cycle_targets')
         if spec.get('target_by_label'):
@@ -783,6 +874,7 @@ class Plan:
             self.place(where, kind, sized, here, s, e, colors)
 
     def place(self, where, kind, spec, targets, s, e, colors):
+        given = colors is not None
         colors = self.colors(colors, where)
         each = spec.get('each', 'auto')
         order = spec.get('order', 'left_to_right')
@@ -827,10 +919,41 @@ class Plan:
             a_ms, b_ms = self.ms(a), self.ms(b)
             if b_ms <= a_ms:
                 continue
-            pal = self.palette_text(colors, float(spec.get('brightness', 100)), spec.get('follow_music', False), a_ms, b_ms,
+            cols = self.face_colours(where, name, colors, given) if kind == 'Faces' else colors
+            pal = self.palette_text(cols, float(spec.get('brightness', 100)), spec.get('follow_music', False), a_ms, b_ms,
                                     env=self.env_for(spec))
             self.placed.append((name, a_ms, b_ms, kind, settings, pal, prio, where))
-            self.trap_checks(where, kind, name, spec, colors, a_ms, b_ms)
+            self.trap_checks(where, kind, name, spec, cols, a_ms, b_ms)
+
+    def face_colours(self, where, name, colors, given):
+        """The colours a Faces effect paints with. xLights colours a face from the effect's palette (1 mouth,
+        2 eyes, 3 outline, 4 outline 2) unless its face definition sets its own colours, so giving a face
+        the song's colours repaints it: a white Santa turns orange, a blue bulb sings in red."""
+        model = name.split('/', 1)[0]
+        m = self.models.get(model) or {}
+        if not m.get('faces'):
+            return colors
+        if m.get('face_own_colours') and set(m['face_own_colours']) >= set(m['faces']):
+            return colors                     # every face definition brings its own colours
+        own = [c.upper() for c in ((self.prefs.get('faces') or {}).get(model) or {}).get('colours') or []]
+        said = self.__dict__.setdefault('_face_said', set())
+        if own and not given:
+            if model not in said:
+                self.notes.append(f'{where}: Faces on "{model}" painted in its own colours {" ".join(own)} '
+                                  f'(preferences "faces")')
+                said.add(model)
+            return own[:8]
+        if own and colors[:len(own)] != own[:len(colors)]:
+            self.notes.append(f'OWNER {where}: Faces on "{model}" would paint it {" ".join(colors)}, not its own '
+                              f'colours {" ".join(own)} ({", ".join(FACE_PARTS[:len(own)])}). Leave "colors" out '
+                              f'to keep its own, unless the owner asked for this')
+        elif not own and model not in said:
+            self.notes.append(f'{where}: "{model}" has no colours on record and its face definition does not set '
+                              f'its own, so this Faces effect paints it {" ".join(colors)} (1 mouth, 2 eyes, 3 outline, '
+                              f'4 outline 2). Read them from the owner\'s sequences (xsq_tool.py face-colours '
+                              f'<their .xsq> --into preferences.json) or ask the owner what colour each part is')
+            said.add(model)
+        return colors
 
     def pref_checks(self, where, kind, targets, flat):
         props = self.prefs.get('props', {})
@@ -1183,8 +1306,8 @@ def build(plan_path, check_only=False, force=False):
             for layer_no, lane in numbered:
                 L = ET.SubElement(el, 'SubModelEffectLayer', layer=str(layer_no), name=sub)
                 for a, b, _p, (kind, st, pal) in lane:
-                    ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b),
-                                  palette=pref(pal))
+                    ET.SubElement(L, 'Effect', ref=ref(st), name=saved_name(kind), id=str(eid), startTime=str(a),
+                                  endTime=str(b), palette=pref(pal))
                     eid += 1
             continue
         existing = el.findall('EffectLayer')
@@ -1198,12 +1321,14 @@ def build(plan_path, check_only=False, force=False):
             el.insert(insert_at, L)
             insert_at += 1
             for a, b, _p, (kind, st, pal) in lane:
-                ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b), palette=pref(pal))
+                ET.SubElement(L, 'Effect', ref=ref(st), name=saved_name(kind), id=str(eid), startTime=str(a),
+                              endTime=str(b), palette=pref(pal))
                 eid += 1
         for lane in rest:
             L = ET.SubElement(el, 'EffectLayer')
             for a, b, _p, (kind, st, pal) in lane:
-                ET.SubElement(L, 'Effect', ref=ref(st), name=kind, id=str(eid), startTime=str(a), endTime=str(b), palette=pref(pal))
+                ET.SubElement(L, 'Effect', ref=ref(st), name=saved_name(kind), id=str(eid), startTime=str(a),
+                              endTime=str(b), palette=pref(pal))
                 eid += 1
     if hasattr(ET, 'indent'):
         ET.indent(tree, space='  ')
@@ -1302,6 +1427,10 @@ def main():
     e.add_argument('name', nargs='?')
     u = sub.add_parser('usage', help="which effects the owner's own sequences use, and on which props")
     u.add_argument('xsq', nargs='+')
+    fc = sub.add_parser('face-colours', aliases=['face-colors'],
+                        help="each singing face's own colours, read from the owner's own sequences")
+    fc.add_argument('xsq', nargs='+')
+    fc.add_argument('--into', help='preferences.json: save them as each face\'s "colours" (never overwrites)')
     rc = sub.add_parser('recipes', help='settings recipes by moment and prop, e.g. recipes build "mega tree"')
     rc.add_argument('words', nargs='+')
     k = sub.add_parser('keep', help='save the working draft as a numbered version (when the owner sees or approves it)')
@@ -1326,6 +1455,8 @@ def main():
         show_recipes(a.words)
     elif a.cmd == 'usage':
         usage(a.xsq)
+    elif a.cmd in ('face-colours', 'face-colors'):
+        face_colours(a.xsq, a.into)
     else:
         build(a.plan, check_only=(a.cmd == 'check'), force=getattr(a, 'force', False))
 

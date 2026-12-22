@@ -97,7 +97,9 @@ def make_sheet(show):
         'sections': {},          # "left": ["<group>", "<edge prop>"], named the way the owner says them
         'counts_as': {},         # e.g. {"window_or_door": ["<garage door prop>"]}: props the owner groups by feel
         'not_installed': [],     # props in the layout that are not up this year: never sequence them
-        'faces': {n: {'character': '', 'voice': '', 'at_rest': '', 'words': []} for n in L['faces']},
+        # "colours": the face's own colours in Faces palette order (mouth, eyes, outline, outline 2); a face
+        # given the song's colours is repainted. Fill from xsq_tool.py face-colours or ask the owner.
+        'faces': {n: {'character': '', 'voice': '', 'at_rest': '', 'colours': [], 'words': []} for n in L['faces']},
         'props': props,
     }
 
@@ -166,6 +168,12 @@ def cmd_walk(a):
         todo += [n for n in names if n not in done and kind == 'group']
     if P.get('faces'):
         print('5. Faces: ' + ', '.join(f'{n} ({"set" if f.get("character") else "blank"})' for n, f in P['faces'].items()))
+        no_colours = [n for n, f in P['faces'].items() if not f.get('colours')]
+        if no_colours:
+            print('   own colours not on record (mouth, eyes, outline, outline 2), so a build would paint them in the '
+                  'song\'s colours: ' + ', '.join(no_colours))
+            print('   read them from the owner\'s sequences: xsq_tool.py face-colours <their .xsq> --into <this file>; '
+                  'or ask (a face whose definition sets its own colours needs nothing)')
     print(f'\nStill open: {", ".join(todo[:15]) or "nothing"}{" ..." if len(todo) > 15 else ""}')
     print('Props usually follow their group: ask about a single prop only when the owner says it is different.')
 

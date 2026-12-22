@@ -83,7 +83,15 @@ stretches as missed singing.
   (a spoken intro, a rap tail, one ad-lib), make a small timing track just for it and point that
   passage's Faces effect at it.
 - Outline on, an outline "use state" so the face stays visible at rest (e.g. Solid Outline, or the
-  model's body-outline state), eyes Auto, blink Fast, white palette.
+  model's body-outline state), eyes Auto, blink Fast.
+- **The face's own colours, never the song's.** Unless the face definition sets its own colours,
+  xLights paints the face from the Faces effect's palette: colour 1 the mouth, 2 the eyes, 3 the
+  outline, 4 the second outline. Give it the song palette and a white Santa turns orange and a blue
+  bulb sings in red (a tester's side-by-side showed exactly this). Read each face's colours from the
+  owner's own sequences (`scripts/xsq_tool.py face-colours <their .xsq files> --into
+  preferences.json`) or ask what colour each part is, and leave `"colors"` out of Faces plan entries:
+  the build then uses the face's own colours, and reports a plan that would repaint a face. A
+  plain white palette is only right for a face that really is white.
 - "Suppress when not singing" with Fade hides a face between lines. Use it only where the owner wants
   the face gone; most owners want faces visible at rest.
 - Splitting a cast by stem works well: words from the lead stem's word times; the backing stem's

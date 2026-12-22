@@ -47,6 +47,77 @@ def test_plan_builds_a_sequence_and_check_writes_nothing():
         assert root_el.find('head').findtext('sequenceDuration') == '4'
 
 
+def test_effects_are_saved_under_the_name_xlights_saves():
+    # xLights saves Single Strand as SingleStrand (SingleStrandEffect.cpp); writing the menu name made
+    # every one of them show as changed after the owner's first save (tester report, 2026-12-21).
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root)
+        out = root / 'Song - AI v1.xsq'
+        plan = _write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Line A', 'start': 0, 'end': 0.5, 'effect': 'Single Strand', 'colors': ['#FF0000']},
+            {'target': 'Line A', 'start': 0.5, 'end': 1, 'effect': 'SingleStrand', 'colors': ['#00FF00']},
+            {'target': 'Line A', 'start': 1, 'end': 2, 'effect': 'Snow Flakes', 'colors': ['#FFFFFF']},
+            {'target': 'Line A', 'start': 2, 'end': 3, 'effect': 'snowstorm', 'colors': ['#FFFFFF']},
+        ]))
+        _quiet_build(plan)
+        root_el = ET.parse(out).getroot()
+        names = [e.get('name') for e in root_el.find('ElementEffects').iter('Effect') if e.get('name')]
+        assert names == ['SingleStrand', 'SingleStrand', 'Snowflakes', 'Snowstorm'], names
+    assert xsq_tool.saved_name('Color Wash') == 'Color Wash'
+    assert xsq_tool.saved_name('Not An Effect') == 'Not An Effect'
+
+
+def _palettes(xsq):
+    return [xsq_tool.palette_colors(p.text or '') for p in ET.parse(xsq).getroot().find('ColorPalettes')]
+
+
+def test_faces_keep_their_own_colours():
+    # A tester's side-by-side: the song palette on a Faces effect turned a white Santa orange and a blue
+    # bulb red. Colours are read from the owner's own sequence and used when a plan gives none.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Santa', face=True)
+        own = ['#FF0000', '#FFFFFF', '#FFFFFF', '#FF0000']          # mouth, eyes, outline, outline 2
+        theirs = root / 'Owner Song.xsq'
+        _quiet_build(_write_plan(root / 'own.json', _plan(show, theirs, [
+            {'target': 'Santa', 'start': 0, 'end': 2, 'effect': 'Faces', 'colors': own}])))
+        prefs = root / 'preferences.json'
+        prefs.write_text(json.dumps({'faces': {'Santa': {'character': 'Santa', 'colours': [], 'words': []}}}))
+        with redirect_stdout(StringIO()):
+            xsq_tool.face_colours([str(theirs)], into=str(prefs))
+        saved = json.loads(prefs.read_text())['faces']['Santa']
+        assert saved['colours'] == own and saved['colours_from'] == ['Owner Song.xsq']
+
+        # no colours in the plan: the face is painted in its own colours
+        out = root / 'New - AI v1.xsq'
+        _quiet_build(_write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Santa', 'start': 0, 'end': 2, 'effect': 'Faces'}], preferences=str(prefs))))
+        assert own in _palettes(out)
+
+        # the song's colours on the face: built as asked, but reported
+        out2 = root / 'New - AI v2.xsq'
+        said = _quiet_build(_write_plan(root / 'plan2.json', _plan(show, out2, [
+            {'target': 'Santa', 'start': 0, 'end': 2, 'effect': 'Faces', 'colors': ['#FF8000', '#FFC000']}],
+            preferences=str(prefs))))
+        assert 'not its own colours' in said, said
+
+        # a second reading never overwrites what is on record
+        prefs_now = prefs.read_text()
+        with redirect_stdout(StringIO()):
+            xsq_tool.face_colours([str(out2)], into=str(prefs))
+        assert prefs.read_text() == prefs_now
+
+
+def test_face_with_no_colours_on_record_is_reported():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Bulb', face=True)
+        said = _quiet_build(_write_plan(root / 'plan.json', _plan(show, root / 'Song - AI v1.xsq', [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces', 'colors': ['#FF0000']}])))
+        assert 'no colours on record' in said, said
+
+
 def test_unknown_target_is_rejected():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)

@@ -47,7 +47,7 @@ import xlights_layout                               # noqa: E402
 # What a viewer sees, not what the effect is called. Same family = same look from the street.
 FAMILIES = {
     'steady wash': ['On', 'Color Wash'],
-    'chase along a line': ['Single Strand', 'Marquee', 'Bars', 'Meteors'],
+    'chase along a line': ['Single Strand', 'SingleStrand', 'Marquee', 'Bars', 'Meteors'],
     'sweep or wipe': ['Morph', 'Fill', 'Curtain', 'Wave'],
     'sparkle': ['Twinkle', 'Shimmer', 'Strobe', 'Candle', 'Snow Flakes', 'Snow Storm', 'Snowflakes', 'Snowstorm'],
     'spin': ['Spirals', 'Pinwheel', 'Fan', 'Galaxy', 'Spirograph', 'Garlands', 'Tree'],

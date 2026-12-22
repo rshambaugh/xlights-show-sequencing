@@ -3776,6 +3776,7 @@
    "also_called": [
     "SingleStrand"
    ],
+   "saved_as": "SingleStrand",
    "new_effect_defaults_from": "effects/SingleStrandEffect.cpp",
    "settings": {
     "E_CHECKBOX_Chase_Group_All": {
@@ -3943,6 +3944,7 @@
    "also_called": [
     "Snowflakes"
    ],
+   "saved_as": "Snowflakes",
    "new_effect_defaults_from": "effects/SnowflakesEffect.cpp",
    "settings": {
     "E_CHOICE_Falling": {
@@ -3991,6 +3993,7 @@
    "also_called": [
     "Snowstorm"
    ],
+   "saved_as": "Snowstorm",
    "new_effect_defaults_from": "effects/SnowstormEffect.cpp",
    "settings": {
     "E_SLIDER_Snowstorm_Count": {

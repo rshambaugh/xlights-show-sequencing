@@ -271,7 +271,7 @@ def load(show, export_csv=None, networks=None):
             'channels': ch, 'channels_per_node': cpn, 'nodes': (ch // cpn) if ch else None,
             'estimated': ch is None, 'controller': m.get('Controller') or None,
             'x': float(m.get('WorldPosX') or 0), 'y': float(m.get('WorldPosY') or 0),
-            'faces': faces, 'states': states, 'submodels': subs,
+            'faces': faces, 'face_own_colours': custom, 'states': states, 'submodels': subs,
             'active': (m.get('Active') or '1') not in ('0', 'false'),
             'raw': {k: v for k, v in m.attrib.items() if k in ('LayerSizes', 'StrandDir', 'StartSide', 'Dir')},
         }
