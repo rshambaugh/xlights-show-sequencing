@@ -1,5 +1,37 @@
 # Changes
 
+## 0.8.1 (2026-12-21): catch a show that never builds
+
+A sequence can change its effect every bar, in several colours, and still look like the same thing
+over and over. That happens when the whole display stays equally full all song, and every effect
+is cut to the bar line instead of to the music. The checks passed sequences like that. Now they
+catch them.
+
+**New**
+- **Show check: a display that never thins out or fills up fails.** In most shows the amount of
+  the display that's lit swings a lot between the quiet passages and the big moments. The check
+  fails a show where that amount barely moves all song and no bar ever goes quiet. Fix it by letting
+  lulls thin out to one or two props, and keeping the whole display for the biggest moments.
+- **Show check: effects cut to the bar grid fail.** When most effects last exactly one bar, the
+  show ticks like a clock whatever the music does. The limit is 40% of effects. Shape effects to
+  the phrase instead: long looks that build, short hits on the accents, and changes where the
+  music changes.
+- **Music check: quiet versus loud.** The phrase score's energy levels are now low, medium, high
+  and peak. The check compares how much of the display is lit in each level's phrases. The loudest
+  phrases should light at least 15 points more of the display than the quiet ones.
+- **The phrase score is required for a full-song build.** The big looks come from the score, not
+  from a rotation of a few effects across the same groups.
+
+**Fixed**
+- The music check crashed when the score's `sections_file` pointed at the song's
+  `analysis/sections.txt`. It now explains that the field is for the display sections file
+  (which groups make up each part of the display), or `null`.
+
+**Where the limits came from:** three AI-built versions of one song that the owner rejected,
+measured against two shows the same owner liked. The numbers are in
+`references/sequencing-craft.md`. They come from one display, so treat a failure as a strong
+prompt to look. Your own preferences beat any limit.
+
 ## 0.8.0 (2026-12-21): does the show answer the music?
 
 **New**
