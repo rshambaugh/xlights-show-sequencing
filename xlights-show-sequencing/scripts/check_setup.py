@@ -59,6 +59,10 @@ def main():
         'splits vocals, drums, bass and other: cleaner kicks, plucks, notes and face sync', 'pip install demucs')
     row(has_mod('whisper'), 'Whisper (optional, large)', 'hears every sung word (vocal_check.py words)',
         'pip install openai-whisper')
+    row(has_mod('torchaudio') and has_mod('yaml'), 'torchaudio and pyyaml (optional, large)',
+        'fits the real lyrics onto the voices for singing faces (face_words.py parts)', 'pip install torch torchaudio pyyaml')
+    row(has_mod('audio_separator') or bool(shutil.which('audio-separator')), 'audio-separator (optional, large)',
+        'splits the lead singer from the backing singers, so each face gets its own part', 'pip install "audio-separator[cpu]"')
     row(bool(shutil.which('ffmpeg')), 'ffmpeg', 'audio decoding and preview videos', 'ffmpeg.org or a package manager')
     xl = shutil.which('xLights') or any(Path(p).exists() for p in (
         '/Applications/xLights.app', 'C:/Program Files/xLights/xLights.exe', '/usr/bin/xLights'))

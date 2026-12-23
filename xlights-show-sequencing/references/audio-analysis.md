@@ -26,7 +26,8 @@ whole file locks to one tempo (often double one part's), and one set of sections
 ## Stems
 
 `pip install demucs && demucs -n htdemucs SONG.mp3` gives drums, bass, vocals and other.
-Check each stem's offset against the mix. A stem can carry bleed or reverb from another instrument;
+**Put stems on the song's clock first:** `python3 scripts/face_words.py clock --song SONG.mp3 --out stems/
+raw/*.wav`. Stems split from an MP3 often run 25 ms behind it, and so would every hit taken from them. A stem can carry bleed or reverb from another instrument;
 confirm anything surprising on the raw mix.
 
 ## What to find

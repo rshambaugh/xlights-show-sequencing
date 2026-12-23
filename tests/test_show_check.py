@@ -150,3 +150,64 @@ def test_bars_static_is_not_a_chase():
         assert families[1] != 'chase along a line'
         assert families[2] != 'chase along a line'
         assert 'chase along a line' not in families[1:5]
+
+
+def test_a_group_effect_that_blanks_a_singing_face_is_found():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.write_show(root / 'choir', [
+            fixtures.model('Singer', 'Matrix', '1', 0, 1, 10), fixtures.model('Eave', 'Single Line', '31', 10, 1, 10)],
+            [('Left Third', ['Singer', 'Eave'])])
+        frames = np.zeros((40, 60), np.uint8)
+        frames[:, :9] = 200                      # the face: 3 of 10 pixels
+        frames[20, :] = 255                      # one hit lights all of it
+        xsq = fixtures.write_xsq(root / 's.xsq', {'Singer': [('Faces', 0, 10)],
+                                                  'Left Third': [('On', 2, 2.25), ('On', 5, 5.25)]}, duration=10)
+        import xlights_layout
+        L, rows = xlights_layout.load(show), show_check.read_rows(xsq)
+        assert show_check.blanked_faces(L, rows, frames, 250) == [('Singer', 'Left Third', 5.0)]
+        frames[20, 9:30] = 0
+        assert show_check.blanked_faces(L, rows, frames, 250) == []
+
+
+def test_props_left_dark_all_song_are_reported():
+    # A tester: "Lots of the models aren't being used at all". No effect on a prop, or one that barely lights
+    # it, is found from the layout and the render, apart from a prop dark because its channels are wrong.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.write_show(root / 'three', [
+            fixtures.model('Lit', 'Single Line', '1', -10, 1, 3),
+            fixtures.model('Barely', 'Single Line', '10', 0, 1, 3),
+            fixtures.model('Forgotten', 'Single Line', '19', 10, 1, 3),
+            fixtures.model('Unmapped', 'Single Line', '28', 20, 1, 3),
+            fixtures.model('Switched Off', 'Single Line', '37', 30, 1, 3, active=False),
+        ], [])
+        frames = np.zeros((100, 45), np.uint8)
+        frames[:, 0:9] = 200
+        frames[:5, 9:18] = 200
+        fseq = fixtures.write_fseq(root / 'r.fseq', frames, step_ms=250)
+        xsq = fixtures.write_xsq(root / 's.xsq', {'Lit': [('On', 0, 25)], 'Barely': [('On', 0, 1)],
+                                                  'Unmapped': [('On', 0, 25)]}, duration=25)
+        frames_r, _ = show_check.read_fseq(fseq)
+        import xlights_layout
+        L = xlights_layout.load(show)
+        left_out, barely, unlit = show_check.left_dark(L, show_check.read_rows(xsq), frames_r)
+        assert left_out == ['Forgotten'] and barely == ['Barely'] and unlit == ['Unmapped'], (left_out, barely, unlit)
+
+
+def test_fast_chases_are_measured_and_slow_ones_pass():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root)
+        import xlights_layout
+        L = xlights_layout.load(show)
+        name = show_check.display_props(L)[0]
+        m = L['models'][name]
+        pace = {}
+        for hz in (1, 8):                         # each light goes off and on this many times a second
+            frames = np.zeros((40 * 12, m['start'] - 1 + m['nodes'] * 3), np.uint8)
+            for i in range(len(frames)):
+                frames[i, m['start'] - 1:] = 255 * (int(i / 40 * hz * 2) % 2)
+            pace[hz] = show_check.restless(L, {name: [('Marquee', 0, 12)]}, frames, 25)
+            assert show_check.restless(L, {name: [('On', 0, 12)]}, frames, 25) == 0     # a blink on the beat is not a chase
+        assert pace[1] <= 1.1 < show_check.CHASE_PACE_MAX < pace[8], pace

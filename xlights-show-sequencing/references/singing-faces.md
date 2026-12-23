@@ -10,26 +10,79 @@ Faces are where viewers look first and where show owners correct the most.
   the bridge, which lines are a duet, which are "choir". Do not give the lead to the face that led the
   previous song in the show order, so the faces take turns across the night. Say why each face fits
   (range, character, the line itself).
-- **Wait for the owner's yes.** Never guess a singer from the voice's timbre and never start syncing
-  on your own proposal. Build house and yard effects while you wait.
-- "Choir" means all the faces together, and only on the lines the owner marks. A choir must not
-  sing a soloist's lines.
+- **Wait for the owner's yes.** `face_words.py parts` proposes who sings each line from the separated
+  tracks (and, in a duet, from how high each voice sits). That is a proposal too: never sync on it
+  before their yes. Build house and yard effects while you wait.
+- "Choir" means all the faces together only when the owner says so, and only on the lines they mark.
+  A prop named a quartet or choir is still one part. It must not sing a soloist's lines.
 - Keep three decisions separate: who is singing, which mouth shape shows at each attack and
   release, and when the face is lit.
 
-## Hear every sung word, from the stems
+## Words and timing: known lyrics, fitted onto the separated voices
 
-The lyric sheet is a summary. Ad-libs, "hey hey"s, call-and-response echoes, backing-choir answers
-and chants that repeat are usually missing from it, and those are where most face corrections come
-from.
+A transcription alone mishears, drops backing words and is often 100-300 ms off. Start from the real
+lyrics and use transcriptions as witnesses. Six steps, all with `scripts/face_words.py` and
+`scripts/vocal_check.py`:
 
-1. Separate the vocals (Demucs, or the stems the song came with: lead and backing separately helps).
-2. Transcribe the **vocal stem**, word by word with times:
-   `python3 scripts/vocal_check.py words stems/vocals.wav --out analysis/sung_words.txt --lyrics lyrics.txt`
-   It lists every word sung more often than the sheet shows, runs of repeated syllables, and lines on
-   the sheet nobody sang. Run it on the backing stem too.
-3. Treat the transcription as a lead: Whisper also mishears, and invents words over a drop. Check
-   every surprise on the stem's waveform and by ear.
+1. **Split the voices.** Vocals out of the song (Demucs or any splitter), then the vocal track through a
+   "karaoke" model that parts the lead from the backing singers (audio-separator with a mel-band
+   roformer karaoke model works well). Two tracks: `lead.wav`, `backing.wav`.
+2. **Put them on the song's clock.** `face_words.py clock --song SONG.mp3 --out stems/ raw/*.wav`.
+   Tracks split from an MP3 often run 25 ms behind it, so every mouth and drum hit taken from them would
+   be late. Do this for the drum track too, before `analyse_audio.py --stems`.
+3. **Get the lyrics.** `face_words.py lyrics --title ... --artist ... --song SONG.mp3 --out
+   analysis/lyrics.json` finds timed lyrics for a recording of the same length. Not there: ask the owner
+   for an .lrc (`--lrc`). They are working notes: never publish them or put them in a shared file.
+4. **Transcribe each track twice**, with two Whisper models (`vocal_check.py words stems/lead.wav --model
+   small.en`, then `medium.en`; the same for backing), **and once more with a third model
+   (large-v3-turbo) that you keep back as the judge** for step 6. Never give the judge to step 5.
+5. **Make the parts.** `face_words.py parts ... --out analysis/parts` (add `--leads 2` for a duet). It
+   casts whole lines, places each word, closes the mouth when the voice stops, and writes one word file
+   per part plus `cast.tsv`. **Show the owner that cast** in plain words, especially lines marked "check",
+   and wait for their yes. To change a line, edit the second column and run it again with `--cast`.
+6. **Build, then gate the built sequence.** One plan `timing` entry with `"lyrics": true` per part
+   (`{"name": "Lead", "file": "analysis/parts/lead.txt", "lyrics": true}`): it makes the phrase, word and
+   phoneme rows the mouth reads, from xLights' own dictionary. Point each face's `TimingTrack` at its
+   singer's track. Then:
+   `face_words.py gate SEQ.xsq --song SONG.mp3 --lead stems/lead.wav --backing stems/backing.wav
+   --lead-track "Lead" --backing-track "Group" --judge heard/judge-lead.txt heard/judge-backing.txt
+   --lyrics analysis/lyrics.json`
+
+**Never ask the owner to watch a sequence that fails the gate**, and never fix it word by word from
+their notes: a miss they point out is a sign of a method or casting fault, so look for its cause across
+the whole song. If a section still fails after you have tried, say which one and why before they watch.
+"Not proven" means the judge heard too few words there: transcribe the full vocal with one more model and
+pass it as another `--judge`. The gate cannot see the feel, or a mouth shape that reads wrong.
+
+**Who sings what:**
+
+- **Backing singers are not a choir of every face.** Separate faces take separate parts: the hook and the
+  answers (`group.txt`) go to one set, harmonies (`harmony_*.txt`) to another, leads to their own faces.
+  Everyone together only where the song really does that.
+- In a chorus the group often sings the hook while the LEAD sings the bracketed ad-libs. The sheet's
+  brackets don't decide it; the separated tracks do.
+- **In a duet, pitch alone can't name the singer of a high line.** A man singing high shares his
+  partner's notes, so `--leads 2` marks every high line "check". Look up who sings which verse, listen,
+  and ask the owner about those lines by section before building.
+- **Two leads in a chorus usually sing it together.** `parts --leads 2` measures whether the lead track holds
+  two voices, and gives such lines, and any short solo between them, to `both`. Do not swap faces every
+  line or two: viewers read it as confusion. Default to two lead faces plus one backing group; harmony
+  faces are an extra to offer, not a default.
+- **The backing part follows the backing singers' own notes**, not the sheet. `parts` cuts the backing track
+  at each real dip and opens the mouths once per note: a dark, long note is an "ooh" (open through a change
+  of pitch), a bright one takes the answer's word, or the word the lead sings with it. An answer the sheet
+  lists once but two transcriptions hear again is added, on the rhythm of its other copies.
+- The word files' fourth column holds the start of each later syllable, so "christmas" changes shape on
+  "mas" and holds that vowel. Laid out evenly, a held word shuts the mouth in mid-note.
+- The gate also fails a backing part that leaves notes with no mouth open or starts off its notes, and any
+  face that shuts in the middle of a held note.
+- **Short "ooh"s before the first line can be missing from both voice tracks**: a splitter files them with the
+  instruments. Where the sheet lists one, `parts` finds its chord in the song and every copy of it that nobody
+  else sings over. Give the gate `--lyrics` too: it then fails if any of them has a shut mouth. If the sheet
+  lists none, ask the owner whether they hear any in the intro.
+- One singer who records all the parts is the hardest case: the splitter tells singers apart partly by
+  voice. Expect more lines marked "check".
+- Without these tools, `vocal_check.py words` then `snap` still gives a usable single track, less exact.
 
 ## Mouths follow the audio, not the lyric sheet
 
@@ -79,6 +132,8 @@ stretches as missed singing.
 ## Setting up the Faces effect (how one owner builds them by hand)
 
 - One timing track per singer, with phrase, word and phoneme layers; the phoneme layer drives the mouth.
+- Show outline on (the build turns it on unless the plan or the owner's record, `faces.<name>.outline`,
+  says off): with it off, a singing bulb is just floating eyes and a mouth, without its coloured body.
 - One Faces effect per passage, not one for the whole song. When a passage needs different timing
   (a spoken intro, a rap tail, one ad-lib), make a small timing track just for it and point that
   passage's Faces effect at it.

@@ -2,7 +2,13 @@
 """Hear every sung word before syncing faces, then check the face timing against the vocal itself.
 
     python3 vocal_check.py words VOCALS.wav --out words.txt [--lyrics lyrics.txt] [--model small.en]
+    python3 vocal_check.py snap words.txt --vocals VOCALS.wav --out words_snapped.txt
     python3 vocal_check.py faces SEQ.xsq --vocals VOCALS.wav [--track "Lead - Vocal Sync"] [--dict DIR] [--out report.md]
+
+snap    Whisper's word times are rough (often 100-300 ms off). Moves each word's start onto the nearest
+        vocal onset and ends it where the voice goes silent, using the same onsets and silence as
+        `faces`, so the mouth opens on the syllable and closes in the gaps. Then build the face track
+        from the snapped file (a plan timing entry with "lyrics": true).
 
 words   Transcribes the VOCAL STEM (not the mix, not the lyric sheet) with Whisper, one mark per word
         with its own time, as a label file xLights imports as a timing track. With --lyrics it lists
@@ -248,6 +254,70 @@ def cmd_faces(a):
         Path(a.out).write_text(text)
 
 
+def snap_words(marks, onsets, voiced, step, max_shift=0.25, max_gap=0.18, min_len=0.08):
+    """Move each word's start to the vocal onset nearest it (within max_shift, never before the word
+    before it ends), and end a word where the voice goes silent for max_gap or more, so the mouth opens
+    on the syllable and closes in the gap instead of hanging open. Same onsets and silence as `faces`.
+    marks [(start, end, word)], onsets sorted seconds, voiced bool per step seconds. Returns new marks."""
+    out, prev_end = [], 0.0
+    for k, (s, e, w) in enumerate(marks):
+        nxt = marks[k + 1][0] if k + 1 < len(marks) else e + 1
+        # an onset inside the word before (Whisper often runs a word long) may still start this one:
+        # the word before is then cut back to it, keeping it at least min_len long
+        floor = out[-1][0] + min_len if out else 0.0
+        cand = [o for o in onsets if abs(o - s) <= max_shift and o >= floor and o < min(e, nxt) - min_len / 2]
+        ns = min(cand, key=lambda o: abs(o - s)) if cand else max(s, prev_end)
+        if out and ns < out[-1][1]:
+            ps, _, pw = out[-1]
+            out[-1] = (ps, round(ns, 3), pw)
+        ne = max(e, ns + min_len)
+        i0, i1 = int(ns / step), int(ne / step)
+        run = 0
+        for i in range(i0, min(i1, len(voiced))):
+            run = run + 1 if not voiced[i] else 0
+            if run * step >= max_gap:
+                ne = max(ns + min_len, (i - run + 1) * step)
+                break
+        else:
+            # Whisper ends a held note early: keep the mouth open while the voice still sings, up to the
+            # next word (a gap shorter than max_gap is a breath inside the note, not its end)
+            i, run = i1, 0
+            lim = min(int(nxt / step), len(voiced))
+            while i < lim:
+                run = run + 1 if not voiced[i] else 0
+                if run * step >= max_gap:
+                    break
+                i += 1
+            ne = max(ne, (i - run) * step)
+        ne = min(ne, nxt) if nxt > ns + min_len else ne
+        out.append((round(ns, 3), round(ne, 3), w))
+        prev_end = ne
+    return out
+
+
+def cmd_snap(a):
+    import numpy as np
+    import librosa
+    marks = []
+    for line in Path(a.words).read_text().splitlines():
+        p = line.split('\t')
+        if len(p) >= 3 and p[2].strip():
+            marks.append((float(p[0]), float(p[1]), p[2].strip()))
+    y, sr = librosa.load(a.vocals, sr=22050, mono=True)
+    hop = 220
+    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop)
+    on = sorted(librosa.frames_to_time(librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop,
+                                                                  backtrack=True), sr=sr, hop_length=hop))
+    rms = librosa.feature.rms(y=y, frame_length=hop * 4, hop_length=hop)[0]
+    voiced = librosa.amplitude_to_db(rms + 1e-9, ref=np.max) > a.silence_db
+    new = snap_words(marks, on, voiced, hop / sr, a.max_shift, a.max_gap)
+    moved = sum(1 for (s, _, _), (ns, _, _) in zip(marks, new) if abs(ns - s) > 0.02)
+    trimmed = sum(1 for (_, e, _), (_, ne, _) in zip(marks, new) if ne < e - 0.02)
+    Path(a.out).write_text(''.join(f'{s:.3f}\t{e:.3f}\t{w}\n' for s, e, w in new))
+    print(f'{len(new)} words -> {a.out}: {moved} moved onto the vocal onset, {trimmed} ended where the voice goes '
+          f'silent. Check by ear: a word with no onset near it keeps its time')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -270,11 +340,18 @@ def main():
     f.add_argument('--prefer', action='append', default=[],
                    help='owner\'s mouth for a word, e.g. --prefer hey=AI (repeatable; their ear beats the dictionary)')
     f.add_argument('--out', help='write the report here too')
+    sn = sub.add_parser('snap', help='move each word onto its vocal onset and end it where the voice goes silent')
+    sn.add_argument('words', help='word marks (from `words`)')
+    sn.add_argument('--vocals', required=True)
+    sn.add_argument('--out', required=True)
+    sn.add_argument('--max-shift', type=float, default=0.25, help='seconds a word start may move')
+    sn.add_argument('--max-gap', type=float, default=0.18, help='silence that ends a word')
+    sn.add_argument('--silence-db', type=float, default=-40)
     a = ap.parse_args()
     for p in getattr(a, 'prefer', []):
         word, _, mouths = p.partition('=')
         OVERRIDES[word.lower()] = [m.strip().upper() for m in mouths.split('/') if m.strip()]
-    cmd_words(a) if a.cmd == 'words' else cmd_faces(a)
+    {'words': cmd_words, 'faces': cmd_faces, 'snap': cmd_snap}[a.cmd](a)
 
 
 if __name__ == '__main__':

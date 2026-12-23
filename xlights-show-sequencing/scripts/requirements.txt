@@ -6,6 +6,11 @@ zstandard>=0.21
 # Optional, large: stems and sung-word transcription
 # demucs
 # openai-whisper
+# Singing faces, fitting known lyrics onto the voices (face_words.py parts):
+# torch
+# torchaudio
+# pyyaml
+# audio-separator   (splits lead from backing singers with a karaoke model)
 # xlights_layout.py and xsq_tool.py need only the Python 3 standard library.
 # Vamp host for vamp_analyse.py (needs the Vamp plugin pack: xLights Tools menu, or vamp-plugins.org/pack.html).
 # Install after numpy, without build isolation: pip install --no-build-isolation vamp

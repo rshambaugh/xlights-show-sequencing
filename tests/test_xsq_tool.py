@@ -190,6 +190,91 @@ def test_face_version_the_prop_does_not_have_is_an_error():
         assert not (root / 'Song - AI v1.xsq').exists()
 
 
+def test_faces_outline_is_on_unless_the_owner_keeps_it_off():
+    # xLights' panel default is off, and a tester's bulbs then sang as floating eyes and a mouth.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Bulb', face=BULB_VERSIONS)
+        out = root / 'Song - AI v1.xsq'
+        _quiet_build(_write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces', 'params': {'FaceDefinition': 'Blue'}}])))
+        assert _face_settings(out)[0]['E_CHECKBOX_Faces_Outline'] == '1'
+        prefs = root / 'preferences.json'
+        prefs.write_text(json.dumps({'faces': {'Bulb': {'outline': False}}}))
+        out2 = root / 'Song - AI v2.xsq'
+        _quiet_build(_write_plan(root / 'plan2.json', _plan(show, out2, [
+            {'target': 'Bulb', 'start': 0, 'end': 2, 'effect': 'Faces', 'params': {'FaceDefinition': 'Blue'}}],
+            preferences=str(prefs))))
+        assert _face_settings(out2)[0].get('E_CHECKBOX_Faces_Outline') != '1'
+
+
+def _choir_show(root):
+    face = fixtures.model('Singer', 'Matrix', '1', 0, 1, 10).replace('></model>', '><faceInfo Name="Default"/></model>')
+    return fixtures.write_show(root / 'choir', [face, fixtures.model('Eave', 'Single Line', '31', 10, 1, 10)],
+                               [('Left Third', ['Singer', 'Eave'])])
+
+
+def test_a_group_hit_never_blanks_a_singing_face():
+    # The owner, watching: "the hook faces light up the entire object white every once in a while". White hits on a
+    # third of the house also covered the quartets singing in it.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show, out = _choir_show(root), root / 'Song - AI v1.xsq'
+        said = _quiet_build(_write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Singer', 'start': 0, 'end': 2, 'effect': 'Faces'},
+            {'target': 'Left Third', 'at': [1.0, 3.0], 'length': 0.2, 'effect': 'On', 'colors': ['#FFFFFF']},
+            {'target': 'Left Third', 'start': 1.5, 'end': 1.8, 'effect': 'Twinkle', 'colors': ['#FFFFFF']}])))
+        rows = {e.get('name'): [(x.get('name'), int(x.get('startTime'))) for x in e.iter('Effect')]
+                for e in ET.parse(out).getroot().find('ElementEffects') if e.get('type') == 'model'}
+        assert rows['Eave'] == [('On', 1000)], rows                       # the hit moved to the other prop
+        assert ('On', 3000) in rows['Left Third'] and ('On', 1000) not in rows['Left Third'], rows
+        assert rows['Singer'] == [('Faces', 0)], rows
+        assert 'Twinkle on group "Left Third" covers the singing face(s) Singer' in said, said
+
+
+def test_lyric_timing_track_gets_phrases_words_and_mouth_shapes():
+    # A one-row word track leaves a Faces effect at rest: xLights reads mouths from the third row.
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        show = fixtures.line_show(root, name='Santa', face=True)
+        dic = root / 'dict'
+        dic.mkdir()
+        (dic / 'phoneme_mapping').write_text('AY AI\nIY E\nOW O\nM MBP\nL L\nS etc\nT etc\nK etc\n')
+        (dic / 'standard_dictionary').write_text('MISTLETOE  M IY S L OW\nKISS  K IY S\n')
+        (root / 'words.txt').write_text('1.0\t1.6\tkiss\n1.6\t2.4\tmistletoe\n3.5\t4.0\tzzyx\n')
+        out = root / 'Song - AI v1.xsq'
+        said = _quiet_build(_write_plan(root / 'plan.json', _plan(show, out, [
+            {'target': 'Santa', 'start': 0, 'end': 4, 'effect': 'Faces', 'params': {'TimingTrack': 'Lead'}}],
+            timing=[{'name': 'Lead', 'file': 'words.txt', 'lyrics': True, 'dict': 'dict'}])))
+        el = [e for e in ET.parse(out).getroot().find('ElementEffects') if e.get('name') == 'Lead'][0]
+        phrases, words, mouths = ([(x.get('label'), int(x.get('startTime')), int(x.get('endTime')))
+                                   for x in L.findall('Effect')] for L in el.findall('EffectLayer'))
+        assert [p[0] for p in phrases] == ['kiss mistletoe', 'zzyx'], phrases
+        assert [w[0] for w in words] == ['kiss', 'mistletoe', 'zzyx']
+        mistletoe = [m[0] for m in mouths if 1600 <= m[1] < 2400]
+        assert mistletoe == ['MBP', 'E', 'etc', 'L', 'O'], mistletoe
+        assert mouths[0][1] == 1000 and all(a[2] <= b[1] for a, b in zip(mouths, mouths[1:]))
+        assert 'guessed from the letters for: zzyx' in said, said
+
+
+def test_syllable_times_do_not_leak_into_the_word():
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / 'w.txt'
+        f.write_text('1.0\t2.0\tbaby\t1.400\n2.0\t2.5\tgo\n')
+        assert xsq_tool.read_marks(f) == [(1.0, 2.0, 'baby'), (2.0, 2.5, 'go')]
+        assert xsq_tool.read_syllables(f) == {1.0: [1.4]}
+
+
+def test_a_held_word_keeps_its_vowel_and_changes_shape_on_the_syllable():
+    m = xsq_tool.mouth_spans(['MBP', 'AI', 'MBP', 'E'], 1000, 3000, [1400])
+    assert [x[0] for x in m] == ['MBP', 'AI', 'MBP', 'E'] and m[2][1] == 1400, m
+    assert m[0][2] - m[0][1] <= 100 and m[3][2] - m[3][1] >= 1400, m
+    late = xsq_tool.mouth_spans(['MBP', 'AI', 'MBP', 'E'], 1000, 3000)          # no syllable time: the last vowel holds
+    assert late[2][1] <= 1250 and late[-1][2] == 3000, late
+    short = xsq_tool.mouth_spans(['etc', 'E', 'etc'], 0, 50)
+    assert 'E' in [x[0] for x in short] and all(b > a for _, a, b in short), short
+
+
 def test_unknown_target_is_rejected():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)

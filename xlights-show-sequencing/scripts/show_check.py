@@ -76,6 +76,9 @@ HOLD_LONG_MAX = 0.50       # at most this share of the sections' lit time may si
 FLAT_SPREAD_MIN = 0.30     # the display's lit share per bar should range at least this much (10th to 90th percentile)
 QUIET_BAR = 0.25           # a bar is quiet when under this share of the display's pixels is lit
 CLOCKWORK_MAX = 0.40       # at most this share of effects may last exactly one bar
+TRAVEL = ('chase along a line', 'sweep or wipe', 'spin')       # looks that slide across a prop
+TRAVEL_MAX = 0.60          # travelling looks may hold more than this share of effect time only when they are not fast
+CHASE_PACE_MAX = 5.0       # flips a second: how often a light goes off and on in the busiest quarter of the chases
 STREET_LEAD_MIN = 0.01     # street groups that (almost) never carry an effect fail: they never lead
 STREET_LEAD_LOW = 0.10     # below this, a note asks the owner (street groups are guessed from the layout)
 SAMPLE_S = 0.25
@@ -339,6 +342,100 @@ def clockwork(rows, bar_s):
     return round(float(np.mean([abs(x - bar_s) <= 0.1 * bar_s for x in lens])), 3)
 
 
+def restless(L, rows, frames, step, plan=None):
+    """How fast the chases run: over each prop's 4 s windows that are mostly chase, how many times a second its
+    moving lights go from off to on; the 75th percentile. (Over every window it can't tell a frantic show from a
+    calm one: pines and arches blinking on the beat drown the difference.) Faces are left out."""
+    w, rates, chased = int(4000 / step), [], defaultdict(list)
+    for r, effs in rows.items():
+        spans = [(a, b) for name, a, b in effs if family(name) == TRAVEL[0]]
+        for n in expand(L, [r]) if spans else ():
+            chased[n] += spans
+    for n in display_props(L, plan):
+        m = L['models'][n]
+        s, c, k = m['start'] - 1, m['channels_per_node'], m['nodes']
+        if any(name == 'Faces' for name, _, _ in rows.get(n, [])) or s + k * c > frames.shape[1]:
+            continue
+        x = frames[:, s:s + k * c].reshape(len(frames), k, c).max(axis=2).astype(np.int16)
+        for i in range(0, len(x) - w, w):
+            q, t0, t1 = x[i:i + w], i * step / 1000, (i + w) * step / 1000
+            if q.max() < 40 or sum(max(0, min(b, t1) - max(a, t0)) for a, b in chased[n]) <= 2:
+                continue
+            on = q > np.maximum(q.max(axis=0), 40) * 0.5
+            flips = (on[1:] & ~on[:-1]).sum(axis=0) / 4
+            rates.append(float(np.median(flips[flips > 0])) if flips.any() else 0.0)
+    return round(float(np.percentile(rates, 75)), 2) if rates else 0.0
+
+
+BARELY_LIT = 0.10      # a prop lit for less of the song than this sits dark nearly all song
+LEFT_DARK_MAX = 0.10   # more than this share of the display's props left dark: not ready (a tester: "Lots of the
+                       # models aren't being used at all")
+
+
+def display_props(L, plan=None):
+    """Installed, switched-on pixel props with at least 3 lights, singing faces included (not DMX, not ones
+    the owner lists as not installed in the plan's preferences)."""
+    gone = set()
+    if plan:
+        P = json.loads(Path(plan).read_text())
+        if P.get('preferences'):
+            pp = Path(plan).parent / P['preferences']
+            if pp.exists():
+                gone = set(json.loads(pp.read_text()).get('not_installed') or [])
+    out = []
+    for n, m in L['models'].items():
+        if (m['start'] and m['channels'] and not m['dmx'] and m['channels_per_node'] in (3, 4) and m.get('active', True)
+                and (m['nodes'] or 0) >= 3 and n not in gone):
+            out.append(n)
+    return out
+
+
+def left_dark(L, rows, frames, plan=None):
+    """(props no effect reaches, props reached but lit under BARELY_LIT of the song, props reached but never lit)."""
+    reached = set(expand(L, [r for r, e in rows.items() if any(family(name) or name for name, _, _ in e)]))
+    left_out, barely, unlit = [], [], []
+    for n in display_props(L, plan):
+        m = L['models'][n]
+        s = m['start'] - 1
+        c = min(m['channels'], frames.shape[1] - s)
+        if c <= 0:
+            continue
+        lit = float((frames[:, s:s + c].max(axis=1) > 30).mean())
+        if n not in reached:
+            left_out.append(n)
+        elif lit == 0:
+            unlit.append(n)
+        elif lit < BARELY_LIT:
+            barely.append(n)
+    return left_out, barely, unlit
+
+
+def blanked_faces(L, rows, frames, step):
+    """[(prop, group, second)] where a group effect lights a singing face all over, hiding its eyes and mouth:
+    the prop is lit far beyond its usual share while a group holding it has an effect of its own."""
+    out = []
+    for n, m in L['models'].items():
+        sings = [(a, b) for name, a, b in rows.get(n, []) if name == 'Faces']
+        if not sings or not m.get('start') or not m.get('nodes'):
+            continue
+        s, c = m['start'] - 1, m['nodes'] * m.get('channels_per_node', 3)
+        px = frames[:, s:s + c]
+        per = m.get('channels_per_node', 3)
+        px = px[:, :px.shape[1] // per * per].reshape(len(frames), -1, per)
+        if not px.shape[1]:
+            continue
+        lit = (px.max(axis=2) > 8).mean(axis=1)
+        full = lit > max(0.6, float(np.median(lit)) + 0.25)
+        for g in L['groups']:
+            if g not in rows or n not in expand(L, [g]):
+                continue
+            for name, a, b in rows[g]:
+                i, j = int(a * 1000 / step), max(int(b * 1000 / step), int(a * 1000 / step) + 1)
+                if family(name) and any(x < b and y > a for x, y in sings) and full[i:j].any():
+                    out.append((n, g, a))
+    return out
+
+
 def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_given=None):
     L = xlights_layout.load(show, networks=networks)
     rows = read_rows(xsq)
@@ -390,6 +487,12 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
     if colour['moments_all_sections_lit'] and colour['sections_same_colour_share'] > SECTIONS_SAME_MAX:
         fails.append(f"Every street section shows the same colour at the same moment in "
                      f"{colour['sections_same_colour_share']:.0%} of moments ({', '.join(sections)}).")
+    travel, pace = round(sum(mix.get(f, 0) for f in TRAVEL), 3), restless(L, rows, frames, step, plan)
+    if travel > TRAVEL_MAX and pace > CHASE_PACE_MAX:
+        fails.append(f"Fast moving lines all song: looks that slide across a prop hold {travel:.0%} of effect time (limit "
+                     f"{TRAVEL_MAX:.0%} at this speed) and the busiest chases flip each light {pace:.1f} times a second "
+                     f"(limit {CHASE_PACE_MAX:.0f}). Halve the speeds, and give whole sections a look that does not travel: "
+                     f"breathing colour, props trading colours on the bar, props lighting one by one, sparkle, rings.")
     dyn = dynamics(bar_coverage(frames, step, L, props, bar_s))
     if dyn['bars'] >= 16 and dyn['spread'] < FLAT_SPREAD_MIN and dyn['quiet_share'] == 0:
         fails.append(f"The display is equally full all song: in most bars {dyn['lit_p10']:.0%} to {dyn['lit_p90']:.0%} "
@@ -429,6 +532,27 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
                                  f"or prop by that name.")
                 elif secs.get(g, 0) == 0 and not any(secs.get(m, 0) for m in expand(L, [g])):
                     fails.append(f"The plan says {ld.get('sound', '?')} leads on {g}, but {g} has no effects.")
+    blanked = blanked_faces(L, rows, frames, step)
+    if blanked:
+        when = sorted({round(t, 1) for _, _, t in blanked})
+        fails.append(f"Singing faces blanked: a group effect lights the whole of {', '.join(sorted({n for n, _, _ in blanked}))} "
+                     f"{len(when)} time(s) ({', '.join(f'{t:.1f} s' for t in when[:10])}), hiding eyes and mouth. "
+                     f"Group(s): {', '.join(sorted({g for _, g, _ in blanked}))}. Put the effect on the group's other props.")
+    left_out, barely, unlit = left_dark(L, rows, frames, plan)
+    judged = left_out + barely
+    n_props = max(1, len(display_props(L, plan)))
+    if left_out or barely:
+        text = (f"{len(left_out) + len(barely)} of {n_props} props sit dark nearly all song (lit under "
+                f"{BARELY_LIT:.0%} of it)"
+                + (f"; no effect reaches {len(left_out)}: {', '.join(left_out[:10])}{' ...' if len(left_out) > 10 else ''}"
+                   if left_out else '')
+                + (f"; barely lit: {', '.join(barely[:10])}{' ...' if len(barely) > 10 else ''}" if barely else '')
+                + ". Give every installed prop a part (a singing face can sing backing vocals), or list it as not "
+                  "installed in the owner's preferences.")
+        (fails if len(judged) / n_props > LEFT_DARK_MAX else notes).append(text)
+    if unlit:
+        notes.append(f"{len(unlit)} prop(s) have effects but never light in the render ({', '.join(unlit[:8])}): a "
+                     f"channel mapping question before a sequencing one (fseq_check.py says more).")
     notes.append('Not checked here: whether it feels like the music. Watch the render in xLights with the audio at '
                  'normal speed. If you could not, say so to the owner; never say the feel was checked.')
     if leaning:
@@ -443,7 +567,7 @@ def check(xsq, fseq, show, plan=None, sections_path=None, networks=None, bar_giv
             'per_row': per_row,
             'display_family_mix': mix, 'colour': colour, 'sections': {k: len(v) for k, v in sections.items()},
             'street_groups': street_used, 'street_groups_share': street_share,
-            'dynamics': dyn, 'one_bar_effects_share': tick,
+            'dynamics': dyn, 'one_bar_effects_share': tick, 'travel_share': travel, 'chase_pace': pace,
             'fails': fails, 'notes': notes, 'ready': not fails}
 
 
@@ -519,10 +643,14 @@ def fail_kinds(fails):
             kinds.append('lead_missing')
         elif f.startswith('The plan says') and 'no effects' in f:
             kinds.append('lead_empty')
+        elif f.startswith('Fast moving lines'):
+            kinds.append('fast_lines')
         elif f.startswith('The display is equally full'):
             kinds.append('flat')
         elif f.startswith('Effects change on the bar line'):
             kinds.append('clockwork')
+        elif f.startswith('Singing faces blanked'):
+            kinds.append('faces_blanked')
         else:
             kinds.append('other')
     return kinds

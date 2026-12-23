@@ -138,6 +138,17 @@ but the whole song had the same density and the same tick:
 | Bars under 25% lit | 0% in all three | 9%, 4% | the flat check fails only when there are none |
 | Effects exactly one bar long | 60%, 0%, 58% | 3%, 3% | at most 40% |
 
+One more, from a song whose owner said "Just a bunch of moving lines, moving too fast" (then: "not slow. But
+not as fast as it is now"). It fails only when both numbers are over, and rests on that one rejection:
+
+| | The rejected version | Six other shows of the same owner | The rebuilt version | Limit |
+|---|---|---|---|---|
+| Looks that slide across a prop (chase, sweep, spin), share of effect time | 66% | 23-62% | 31% | 60% |
+| How often a light flips on in the busiest chases | 5.8 a second | 1.5-4.5 | about 2 | 5 |
+
+Give whole sections a look that does not travel: breathing colour, props trading colours on the bar, props
+lighting one by one and staying, sparkle, rings from the door. Keep sliding lines for a phrase or two.
+
 A display that is equally full all song can't build: the drop looks like the verse. Let lulls thin
 out to one or two props and keep the whole display for the biggest moments. Effects cut to the bar
 grid tick like a clock; shape them to the phrase instead (long looks that build, short hits on the

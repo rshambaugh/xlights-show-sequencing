@@ -81,7 +81,7 @@ Top level:
 | `palettes` | named colour sets; `colors` can name one |
 | `allowed_colors` | the owner's palette; anything else is reported |
 | `preferences` | the owner's `preferences.json` (`preferences.py`, `owner-interview.md`): its palette becomes `allowed_colors` when unset; "never" effects on a prop or its groups, never-colours and not-installed props are reported as `OWNER`, and not-installed props are left out of groups |
-| `timing` | label files to add as timing tracks (beats, bars, words, sections) |
+| `timing` | label files to add as timing tracks (beats, bars, words, sections). Add `"lyrics": true` to a word track for a singing face: it gets xLights' three rows (phrases, words, mouth shapes from xLights' dictionary; `"dict"` names the dictionary folder if the build can't find xLights; `"phrase_gap"` seconds of silence start a new phrase, default 0.75) |
 
 Each effect:
 

@@ -136,8 +136,10 @@ the owner had already hand-built many of the faces and effects, and the AI never
    When a song has a distinct sound (wubs, plucks, bells, a riff), ask the owner, one question in
    their prop names, how their display should answer it, and record it in their playbook. Details:
    `references/audio-analysis.md` ("Textures, notes and the Vamp plugins").
-4. If anyone sings, transcribe the vocal stem word by word (`scripts/vocal_check.py words`). The
-   lyric sheet misses ad-libs, echoes and repeated chants.
+4. If anyone sings, split the lead from the backing singers, put the tracks on the song's clock, and
+   fit the real lyrics onto them with `scripts/face_words.py`: it writes one word file per singing part
+   and a cast to show the owner. A plan timing entry with `"lyrics": true` turns each file into the
+   three-row track a face needs. The six steps are in `references/singing-faces.md`.
 5. Mark by listening and on the waveform: phrases and sections, kicks, stops, fills, fast runs,
    rising and falling runs, held notes, every vocal attack and release, and the few biggest
    moments in the song. Details: `references/audio-analysis.md`.
@@ -230,7 +232,8 @@ The craft rules are in `references/sequencing-craft.md`. The defaults most shows
 Singing faces have their own rules: `references/singing-faces.md`. In short: propose a cast that does
 not give the lead to the face that led the previous song, and wait for the person's yes before
 placing a mouth; sync from the vocal stem, each syllable on its own onset, the mouth shape matching
-the vowel, and every pass of a repeated chorus or chant; then run `vocal_check.py faces`.
+the vowel, and every pass of a repeated chorus or chant; then run `face_words.py gate` on the built
+sequence. **Don't ask the person to watch faces that fail the gate**: finding the misses is your job.
 **In a song with no vocals, leave the faces out** unless the person asks for them: a face lit and
 blinking for a whole instrumental has nothing to sing. Ask once whether they want the faces used
 some other way in that song, and record the answer in the playbook.
@@ -253,7 +256,9 @@ some other way in that song, and record the answer in the playbook.
    has named them). It measures sameness that passing fseq_check misses: one effect family on a prop
    or across the display all song (a new name is not a new look), the display or every street
    section in one colour at once, colours held longer than two bars, the owner's street groups never
-   leading, and plan leads with no effects. **A sequence it marks NOT READY TO SHOW is not shown.**
+   leading, plan leads with no effects, and props left dark nearly all song (no effect reaches them,
+   or one barely lights them; a tester's first pass left 9 of 78 props dark, faces included). **A
+   sequence it marks NOT READY TO SHOW is not shown.**
    Fix the plan and run it again. What it measures and where its limits come from:
    `references/sequencing-craft.md` ("Show check"); the owner's playbook still wins (if they want
    arches sweeping all song, that is theirs to say). When a result is pasted anywhere outside the

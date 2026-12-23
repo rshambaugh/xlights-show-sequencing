@@ -392,7 +392,8 @@ def face_usage(paths):
     """{face model: {'colours': Counter(palette tuple), 'definition': Counter(face version),
     'outline_state': Counter(state or '')}} from the Faces effects in the owner's own sequences.
     A missing face version is xLights' "Default" (the model's first face definition)."""
-    found = defaultdict(lambda: {'colours': Counter(), 'definition': Counter(), 'outline_state': Counter()})
+    found = defaultdict(lambda: {'colours': Counter(), 'definition': Counter(), 'outline': Counter(),
+                                 'outline_state': Counter()})
     for p in paths:
         try:
             root = ET.parse(p).getroot()
@@ -419,12 +420,14 @@ def face_usage(paths):
                 s = settings_map(db[int(ref)]) if ref and ref.isdigit() and int(ref) < len(db) else {}
                 use['definition'][s.get('E_CHOICE_Faces_FaceDefinition') or 'Default'] += 1
                 outline = s.get('E_CHECKBOX_Faces_Outline') == '1'
+                use['outline'][outline] += 1
                 use['outline_state'][(s.get('E_CHOICE_Faces_UseState') or '') if outline else ''] += 1
     return found
 
 
 # what face-colours learns per face, saved under these names in preferences "faces"
-FACE_LOOK = [('colours', 'colours'), ('definition', 'face_definition'), ('outline_state', 'outline_state')]
+FACE_LOOK = [('colours', 'colours'), ('definition', 'face_definition'), ('outline', 'outline'),
+             ('outline_state', 'outline_state')]
 
 
 def face_colours(paths, into=None):
@@ -449,7 +452,8 @@ def face_colours(paths, into=None):
                 continue
             val, n = counts.most_common(1)[0]
             best[face][key] = list(val) if what == 'colours' else val
-            shown = ' '.join(val) if what == 'colours' else (val or '(none)')
+            shown = ' '.join(val) if what == 'colours' else ('on' if val is True else 'off' if val is False
+                                                             else val or '(none)')
             others = sum(counts.values()) - n
             lines.append(f'{key.replace("_", " ")} {shown} ({n} of {sum(counts.values())}'
                          + (f'; {len(counts) - 1} other choice(s) in {others}' if others else '') + ')')
@@ -535,7 +539,7 @@ def read_marks(path):
             continue           # header
         if len(parts) >= 3:                     # Audacity: start, end, label
             e = float(parts[1]) if re.fullmatch(r'-?[\d.]+', parts[1].strip()) else s
-            lab = parts[2].strip()
+            lab = parts[2].split('\t')[0].strip()      # a fourth column holds syllable times
         else:                                   # "time" or "time<TAB>label"
             e, lab = s, (parts[1].strip() if len(parts) > 1 else '')
         out.append((s, max(s, e), lab))
@@ -1037,6 +1041,12 @@ class Plan:
         elif state and state not in states:
             self.errors.append(f'{where}: "{model}" has no state "{state}" for the face outline (its states: '
                                f'{", ".join(states) or "none"})')
+        # Show outline: the panel default is off, which leaves a singing bulb as floating eyes and a mouth
+        # (a tester's bulbs lost their red, green and blue bodies). On unless the plan or the owner says off.
+        if (not outline_asked and 'E_CHECKBOX_Faces_Outline=1' not in add and rec.get('outline') is not False
+                and smap.get('E_CHECKBOX_Faces_Outline') != '1'):
+            smap.pop('E_CHECKBOX_Faces_Outline', None)
+            add.append('E_CHECKBOX_Faces_Outline=1')
         if not add:
             return settings, actual
         return ','.join([f'{k}={v}' for k, v in smap.items()] + add), actual
@@ -1159,12 +1169,51 @@ class Plan:
             self.notes.append(f'{where}: moving {kind} on "{name}" lasts {(b_ms - a_ms) / 1000:.2f} s; moving looks '
                               f'need about a bar to read')
 
+    def spare_faces(self):
+        """A group effect draws over the Faces effect of every prop in the group: a 0.2 s white hit on a third
+        of the house blanked an owner's singing quartets eight times. An On effect looks the same drawn per
+        prop, so it moves to the group's other props; anything else is reported."""
+        sing = {}
+        for name, a, b, kind, *_ in self.placed:
+            if kind == 'Faces':
+                for m in (self.members(name, None) if name in self.groups else [name]):
+                    sing.setdefault(m.split('/', 1)[0], []).append((a, b))
+        out, spared, over = [], {}, {}
+        for x in self.placed:
+            name, a, b, kind, *_ = x
+            faces = [] if kind == 'Faces' or name not in self.groups else sorted(
+                {m.split('/', 1)[0] for m in self.members(name, None)
+                 if any(s < b and e > a for s, e in sing.get(m.split('/', 1)[0], []))})
+            if faces and kind == 'On':
+                rest = [m for m in dict.fromkeys(self.members(name, None)) if m.split('/', 1)[0] not in faces
+                        and not self.models.get(m, {}).get('dmx') and m not in self.not_installed]
+                out += [(m, *x[1:]) for m in rest]
+                spared.setdefault((name, tuple(faces)), []).append(a)
+                continue
+            if faces:
+                over.setdefault((x[7], kind, name, tuple(faces)), []).append(a)
+            out.append(x)
+        self.placed = out
+        for (name, faces), at in spared.items():
+            self.notes.append(f'{len(at)} On effect(s) on group "{name}" drawn on its other props, so they do not '
+                              f'blank the singing face(s) {", ".join(faces)}')
+        for (where, kind, name, faces), at in over.items():
+            self.notes.append(f'TRAP {where}: {kind} on group "{name}" covers the singing face(s) {", ".join(faces)} '
+                              f'(first at {at[0] / 1000:.1f} s). Target the group\'s other props instead')
+
     def run(self):
         for i, spec in enumerate(self.p.get('effects', [])):
             self.expand(i, spec)
+        self.spare_faces()
+        self.lyric_els = {}
         for tr in self.p.get('timing', []):
             if not self.rel(tr['file']).exists():
                 self.errors.append(f'timing track "{tr.get("name")}": {tr["file"]} not found')
+            elif tr.get('lyrics'):
+                # broken down now, so a check reports a missing dictionary and the build prints the summary
+                el = ET.Element('Element', type='timing', name=tr['name'])
+                lyric_layers(self, el, read_marks(self.rel(tr['file'])), tr)
+                self.lyric_els[tr['name']] = el
 
 
 # ---------------------------------------------------------------- write
@@ -1255,6 +1304,115 @@ def new_sequence_version(show, given=None):
 VERSION_RULES = {'Fan': ('2025.04', 'Scale to Buffer is turned off'),
                  'Galaxy': ('2025.04', 'Scale to Buffer is turned off'),
                  'Shockwave': ('2025.04', 'Scale to Buffer is turned off')}
+
+
+LETTER_MOUTHS = {'a': 'AI', 'i': 'AI', 'y': 'E', 'e': 'E', 'o': 'O', 'u': 'U', 'w': 'WQ', 'm': 'MBP', 'b': 'MBP',
+                 'p': 'MBP', 'f': 'FV', 'v': 'FV', 'l': 'L'}
+
+
+def word_mouths(word, words):
+    """The mouth shapes for one sung word, from xLights' own dictionary; a word it lacks ("i'ma", a
+    made-up ad-lib) gets shapes guessed from its letters, so it still moves."""
+    w = re.sub(r"[^a-z']", '', word.lower()).strip("'")
+    if w in words:
+        return [m for m in words[w] if m != '?'] or ['etc']
+    out = []
+    for ch in w.replace("'", ''):
+        m = LETTER_MOUTHS.get(ch, 'etc')
+        if not out or out[-1] != m:
+            out.append(m)
+    while len(out) > 1 and out[-1] == 'etc':
+        out.pop()
+    return out[:5] or ['etc']
+
+
+VOWEL_SHAPES = {'AI', 'E', 'O', 'U'}
+
+
+def mouth_spans(mouths, a, b, cuts=(), frame=25):
+    """[(shape, start, end)] ms for one sung word: consonants are quick and the vowel holds, the way people sing.
+    cuts: the starts of the word's later syllables. Without them the early syllables are short and the last holds."""
+    syl = [[]]
+    for m in mouths:                                     # a syllable starts on the consonant before its vowel
+        if m in VOWEL_SHAPES and any(x in VOWEL_SHAPES for x in syl[-1]) and syl[-1][-1] not in VOWEL_SHAPES:
+            syl.append([syl[-1].pop()])
+        syl[-1].append(m)
+    cuts = [c for c in cuts if a < c < b]
+    if len(cuts) != len(syl) - 1:
+        step = min(220, (b - a) / len(syl))
+        cuts = [a + step * k for k in range(1, len(syl))]
+    edge, out = [a, *cuts, b], []
+    for ms, s, e in zip(syl, edge, edge[1:]):
+        room = max(1, int((e - s) // frame))
+        while len(ms) > room:                            # too short for every shape: the vowel stays
+            i = next((i for i in range(len(ms) - 1, -1, -1) if ms[i] not in VOWEL_SHAPES), len(ms) - 1)
+            ms = ms[:i] + ms[i + 1:]
+        hold = [i for i, m in enumerate(ms) if m in VOWEL_SHAPES] or [0]
+        quick = min(75, 0.5 * (e - s) / max(1, len(ms) - 1))
+        lens = [quick] * len(ms)
+        lens[hold[-1]] = (e - s) - quick * (len(ms) - 1)
+        t = s
+        for m, n in zip(ms, lens):
+            out.append([m, t, t + n])
+            t += n
+    snap = lambda x: int(round(x / frame)) * frame
+    out = [[m, snap(x), snap(y)] for m, x, y in out]
+    out[0][1], out[-1][2] = a, b
+    return [(m, x, y) for m, x, y in out if y > x]
+
+
+def read_syllables(path):
+    """{start: [starts of the word's later syllables]} in seconds, from a word file's fourth column."""
+    out = {}
+    for line in Path(path).read_text().splitlines():
+        c = line.split('\t')
+        if len(c) > 3 and re.fullmatch(r'[\d. ]+', c[3].strip()):
+            out[float(c[0])] = [float(x) for x in c[3].split()]
+    return out
+
+
+def lyric_layers(P, el, marks, tr):
+    """A singing-face timing track the way xLights' Breakdown Phrases and Breakdown Words make it:
+    phrases, words, and the phoneme row a Faces effect reads: each word's mouth shapes from xLights' own
+    dictionary, on its syllables where the word file gives them, with the vowel held. Without the phoneme row the mouth stays at rest."""
+    from vocal_check import find_dict, load_dict
+    d = find_dict(P.rel(tr['dict']) if tr.get('dict') else None)
+    if not d:
+        P.errors.append(f'timing track "{tr["name"]}": xLights\' phoneme dictionary not found; give "dict" (the '
+                        f'folder with standard_dictionary and phoneme_mapping from the xLights install)')
+        return
+    words = load_dict(d)
+    gap = float(tr.get('phrase_gap', 0.75))
+    spans, cursor, later = [], 0, read_syllables(P.rel(tr['file']))
+    cuts = {}
+    for s, e, lab in marks:
+        a = max(cursor, P.ms(s))
+        b = max(P.ms(e) if e > s else a + 250, a + P.frame_ms)
+        spans.append((a, b, (lab or '').strip()))
+        cuts[a] = [x * 1000 for x in later.get(s, [])]
+        cursor = b
+    phrases, cur = [], []
+    for sp in spans:
+        if cur and sp[0] - cur[-1][1] > gap * 1000:
+            phrases.append(cur)
+            cur = []
+        cur.append(sp)
+    if cur:
+        phrases.append(cur)
+    lp, lw, lph = (ET.SubElement(el, 'EffectLayer') for _ in range(3))
+    guessed = Counter()
+    for ph in phrases:
+        ET.SubElement(lp, 'Effect', label=' '.join(w for _, _, w in ph), startTime=str(ph[0][0]),
+                      endTime=str(ph[-1][1]))
+        for a, b, w in ph:
+            ET.SubElement(lw, 'Effect', label=w, startTime=str(a), endTime=str(b))
+            if re.sub(r"[^a-z']", '', w.lower()).strip("'") not in words:
+                guessed[w.lower()] += 1
+            for m, x, y in mouth_spans(word_mouths(w, words), a, b, cuts[a], P.frame_ms):
+                ET.SubElement(lph, 'Effect', label=m, startTime=str(x), endTime=str(y))
+    P.notes.append(f'timing track "{tr["name"]}": {len(phrases)} phrases, {len(spans)} words, broken into mouth '
+                   f'shapes from xLights\' dictionary' + (f'; shapes guessed from the letters for: '
+                                                          f'{", ".join(sorted(guessed))}' if guessed else ''))
 
 
 def layer_assign(new, existing_layers):
@@ -1377,14 +1535,17 @@ def build(plan_path, check_only=False, force=False):
             continue
         marks = read_marks(P.rel(tr['file']))
         el = ET.Element('Element', type='timing', name=name)
-        layer = ET.SubElement(el, 'EffectLayer')
-        cursor = 0
-        for k, (s, e, lab) in enumerate(marks):
-            a = max(cursor, P.ms(s))
-            b = P.ms(e) if e > s else (P.ms(marks[k + 1][0]) if k + 1 < len(marks) else a + P.frame_ms)
-            b = max(b, a + P.frame_ms)
-            ET.SubElement(layer, 'Effect', label=lab or str(k + 1), startTime=str(a), endTime=str(b))
-            cursor = b
+        if tr.get('lyrics'):
+            el = P.lyric_els[name]
+        else:
+            layer = ET.SubElement(el, 'EffectLayer')
+            cursor = 0
+            for k, (s, e, lab) in enumerate(marks):
+                a = max(cursor, P.ms(s))
+                b = P.ms(e) if e > s else (P.ms(marks[k + 1][0]) if k + 1 < len(marks) else a + P.frame_ms)
+                b = max(b, a + P.frame_ms)
+                ET.SubElement(layer, 'Effect', label=lab or str(k + 1), startTime=str(a), endTime=str(b))
+                cursor = b
         effects.insert(0, el)
         display.insert(0, ET.Element('Element', collapsed='false', type='timing', name=name, visible='true',
                                      views='Master View', active='false'))
